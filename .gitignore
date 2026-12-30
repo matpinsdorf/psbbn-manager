@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+saida/
+testes/motor/lwnbd/
+__pycache__/
+
+# Nada da pessoa vai para o repositório: jogos, backups, registros.
+*.iso
+*.zso
+*.cue
+*.bin
+*.vcd
+*.gz
+*.log
+config.json

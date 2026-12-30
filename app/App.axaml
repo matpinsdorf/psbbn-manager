@@ -1,0 +1,31 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Psbbn.App" Name="PSBBN Gerenciador" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Fundo" Color="#0B0F1A"/>
+    <SolidColorBrush x:Key="Painel" Color="#121929"/>
+    <SolidColorBrush x:Key="Borda" Color="#23304C"/>
+    <SolidColorBrush x:Key="Texto" Color="#E6ECF7"/>
+    <SolidColorBrush x:Key="Suave" Color="#93A1BC"/>
+    <SolidColorBrush x:Key="Azul" Color="#3D7BF2"/>
+    <!-- Campos desligados, sem o cinza do tema padrao. -->
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#0F1523"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#23304C"/>
+    <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#7D8AA5"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" Color="#2A4680"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedDisabled" Color="#2A4680"/>
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled" Color="#93A1BC"/>
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled" Color="#3A4866"/>
+    <SolidColorBrush x:Key="CheckBoxForegroundCheckedDisabled" Color="#7D8AA5"/>
+    <SolidColorBrush x:Key="CheckBoxForegroundUncheckedDisabled" Color="#7D8AA5"/>
+    <FontFamily x:Key="Mono">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#3D7BF2" RegionColor="#0B0F1A"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://PSBBN-Gerenciador/Estilo.axaml"/>
+  </Application.Styles>
+</Application>

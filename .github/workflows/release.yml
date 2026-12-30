@@ -1,0 +1,137 @@
+# Testa tudo e gera os programas a cada envio. Na main, publica uma release nova
+# sempre que o app ou o motor mudaram desde a ultima.
+name: Testes e release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.v.outputs.versao }}
+      nova: ${{ steps.v.outputs.nova }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          base=$(grep -oPm1 '(?<=<Version>)\d+\.\d+' app/PsbbnGerenciador.csproj)
+          ultima=$(git tag -l "v$base.*" --sort=-v:refname | head -1)
+          nova=true
+          if [ -z "$ultima" ]; then versao=$base.0
+          elif git diff --quiet "$ultima" HEAD -- app motor; then versao=${ultima#v}; nova=false
+          else versao=$base.$(( ${ultima##*.} + 1 )); fi
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"; echo "nova=$nova" >> "$GITHUB_OUTPUT"
+          echo "Versao $versao (nova: $nova)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  app:
+    needs: versao
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64, maquina: windows-latest }
+          - { rid: win-arm64, maquina: windows-11-arm }
+          - { rid: linux-x64, maquina: ubuntu-latest }
+          - { rid: linux-arm64, maquina: ubuntu-24.04-arm }
+          - { rid: osx-x64, maquina: macos-15-intel }
+          - { rid: osx-arm64, maquina: macos-latest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Testes da janela
+        run: dotnet test testes/app/Psbbn.Testes.csproj --logger "console;verbosity=normal"
+      - name: Empacotar
+        run: .github/empacotar.sh ${{ matrix.rid }} ${{ needs.versao.outputs.versao }}
+      - name: Abrir o programa empacotado
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then command -v xvfb-run >/dev/null || { sudo apt-get -q update; sudo apt-get -q -y install xvfb; } fi
+          .github/abrir.sh ${{ matrix.rid }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.rid }}
+          path: saida/PSBBN-Gerenciador-*
+          if-no-files-found: error
+
+  motor:
+    name: motor (discos falsos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Preparar o Linux, como o programa faz
+        run: |
+          sudo PSBBN_EVENTOS=1 bash motor/preparar.sh
+          sudo bash motor/preparar.sh conferir
+          sudo apt-get -q -y install make gcc xxd imagemagick
+      - name: Testes do motor
+        run: sudo bash testes/motor/rodar.sh
+      - name: Janela e motor juntos
+        run: |
+          dotnet build testes/app/Psbbn.Testes.csproj -o "$RUNNER_TEMP/testes"
+          sudo env PSBBN_PALCO=9 "$(command -v dotnet)" test "$RUNNER_TEMP/testes/Psbbn.Testes.dll" \
+            --filter FullyQualifiedName~ComMotor --logger "console;verbosity=normal"
+
+  publicar:
+    needs: [versao, app, motor]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.versao.outputs.nova == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: pacotes
+          merge-multiple: true
+      - run: cd pacotes && sha256sum * | tee SHA256SUMS.txt
+      # Prova publica de que os arquivos sairam deste codigo.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: pacotes/PSBBN-Gerenciador-*
+      - name: Criar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.versao.outputs.versao }}
+        run: |
+          cat > notas.md <<'FIM'
+          | Sistema | Arquivo |
+          | --- | --- |
+          | Windows 10 e 11 | `windows-x64.exe` |
+          | Windows em ARM | `windows-arm64.exe` |
+          | Linux | `linux-x64.tar.gz` |
+          | Linux em ARM | `linux-arm64.tar.gz` |
+          | Mac com Apple Silicon | `macos-arm64.dmg` |
+          | Mac com Intel | `macos-x64.dmg` |
+
+          O programa não é assinado, então o Windows e o macOS avisam na primeira vez. O README explica como abrir.
+          FIM
+          gh release create "v$VERSAO" pacotes/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "PSBBN Gerenciador $VERSAO" --notes-file notas.md --generate-notes
