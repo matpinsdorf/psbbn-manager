@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 
@@ -9,12 +10,7 @@ namespace Psbbn.Testes;
 /// </summary>
 public class TestesComMotor() : Bancada(motorFalso: false)
 {
-    static string Repositorio()
-    {
-        var d = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(d, "testes", "motor", "palco.sh"))) d = Path.GetDirectoryName(d)!;
-        return d;
-    }
+    static string Repositorio([CallerFilePath] string aqui = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(aqui)!, "..", ".."));
 
     [AvaloniaFact]
     public async Task CopiaPausaERetomaNoMotorDeVerdade()
