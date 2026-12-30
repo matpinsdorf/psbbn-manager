@@ -56,10 +56,12 @@ partial class MainWindow
         repairFirst = settings.RepairFirst && queue.Count > 0;
         if (paused) SetStage(T("There is a paused copy"), T("Start the NBD server on the PS2 and click Resume."), Palette.Yellow);
 
-        ShowPs2();
-        Address.TextChanged += (_, _) => { if (ps2 is not null && Address.Text != ps2) { ps2 = null; ShowPs2(); SearchNow(); } };
+        AdvancedButton.Click += (_, _) => { Advanced.IsVisible = !Advanced.IsVisible; if (Advanced.IsVisible) Address.Focus(); };
+        ConnectButton.Click += (_, _) => ConnectByHand();
+        Address.KeyDown += (_, e) => { if (e.Key == Key.Enter) ConnectByHand(); };
+        OfflineButton.Click += (_, _) => { offline = true; UpdateButtons(); };
         TestButton.Click += (_, _) => Run("test", T("Good connection to the PS2"), T("The reads are reliable. You can click Complete games or Install."));
-        ListButton.Click += (_, _) => { if (ReadAddress() is { } ip) Browse(ip); };
+        ListButton.Click += (_, _) => { if (Ps2Address() is { } ip) Browse(ip); };
         CompleteButton.Click += (_, _) => CompleteGames();
         RepairButton.Click += (_, _) => { repairFirst = false; Run("repair", T("Drive checked, no errors")); };
         CleanButton.Click += (_, _) => Ask(T("Delete partial copies?"),
@@ -94,14 +96,18 @@ partial class MainWindow
         {
             if (e.DataTransfer.TryGetFiles() is not { } dropped) return;
             NavNetwork.IsChecked = true;
+            offline = ps2 is null;      // to see the queue
             AddGames(dropped.Select(f => f.TryGetLocalPath()).OfType<string>());
         });
     }
 
     // -------------------------------------------------------------------- status
 
+    bool news;      // the last message is worth showing on top of the page too
+
     void SetStage(string stage, string detail = " ", IBrush? color = null)
     {
+        news = color is not null;
         Stage.Text = stage;
         Stage.Foreground = color ?? Palette.Text;
         Detail.Text = detail;
@@ -124,13 +130,13 @@ partial class MainWindow
         foreach (var b in new Control[] { RemoveButton, ToCollection, Widescreen, VirtualCards, SetupButton, FindDisks, ChooseFolder, AdminButton }) b.IsEnabled = idle;
         Address.IsEnabled = LanguageBox.IsEnabled = mode == Mode.Idle;
         ListButton.IsEnabled = mode == Mode.Idle && engineReady;
-        Browsing.IsVisible = mode == Mode.Browse;
         Options.IsEnabled = idle && CanUseDrive;
 
         var pending = queue.Count(g => !g.Finished);
         QueueEmpty.IsVisible = queue.Count == 0;
         QueueTitle.Text = T("Queue") + (pending > 0 ? $" ({pending})" : "");
-        ShowGameCount();
+        ShowGames();
+        ShowPs2();
         if (mode == Mode.Queue)
         {
             ActionButton.Content = pausing ? T("Pausing") : T("Pause");
@@ -143,7 +149,21 @@ partial class MainWindow
         }
     }
 
-    void ShowGameCount() => GamesTitle.Text = T("Games on the PS2") + (games.Count > 0 ? $" ({games.Count})" : "");
+    void ShowGames()
+    {
+        var none = games.Count == 0;
+        GamesTitle.Text = T("Games on the PS2") + (none ? "" : $" ({games.Count})");
+        LoadingGames.IsVisible = none && mode == Mode.Browse;
+        Browsing.IsVisible = !none && mode == Mode.Browse;
+        GamesEmpty.IsVisible = none && mode != Mode.Browse;
+        GamesEmpty.Text = ps2 is null ? T("The games show up here when the PS2 connects.") : listed ? T("There are no games on the PS2 yet.") : T("Click Refresh to see the games.");
+    }
+
+    void ShowBrowsing(string text)
+    {
+        BrowsingText.Text = LoadingText.Text = text;
+        BrowsingBar.Value = 0;
+    }
 
     // --------------------------------------------------- talking to the engine
 
@@ -157,7 +177,7 @@ partial class MainWindow
         seen.Clear();
         File.Delete(PauseFile);
         var starting = Host.Current == Os.Linux ? T("Starting") : T("Starting Linux");
-        if (mode == Mode.Browse) (BrowsingText.Text, BrowsingBar.Value) = (starting, 0);
+        if (mode == Mode.Browse) ShowBrowsing(starting);
         else
         {
             Bar.Value = 0;
@@ -171,7 +191,7 @@ partial class MainWindow
         Start(engine, OnEngineLine, code =>
         {
             mode = Mode.Idle;
-            if (code is not (0 or 75)) SearchNow();
+            if (code is not (0 or 75)) { byHand = false; SearchNow(); }
             onEnd(code);
             SaveSettings();
             if (closeAfterwards && mode == Mode.Idle) Close();
@@ -197,7 +217,7 @@ partial class MainWindow
         switch (e.Groups[1].Value)
         {
             case "stage" when mode == Mode.Browse:
-                (BrowsingText.Text, BrowsingBar.Value) = (Lang.Engine(value), 0);
+                ShowBrowsing(Lang.Engine(value));
                 break;
             case "stage":
                 SetStage(Lang.Engine(value));
@@ -218,6 +238,7 @@ partial class MainWindow
                 break;
             case "item":
                 var item = value.Split('|', 3);
+                if (mode == Mode.Browse) Connected();
                 seen.Add(PutOnPs2(item[2], item[0], long.Parse(item[1])));
                 break;
             case "cover":
@@ -273,17 +294,20 @@ partial class MainWindow
         var game = new Game { Name = name, Folder = folder, Bytes = bytes };
         if (covers.TryGetValue((folder, name), out var cover)) game.LoadCover(cover);
         games.Insert(games.TakeWhile(g => string.Compare(g.Name, name, StringComparison.OrdinalIgnoreCase) <= 0).Count(), game);
-        ShowGameCount();
+        ShowGames();
         return game;
     }
 
     // ------------------------------------------------------------ finding the PS2
 
     string? ps2;                  // where it answered
+    bool offline;                 // the user chose to go on without it
+    bool byHand;                  // connected through the typed address, which the search may not reach
     CancellationTokenSource? search;
     DateTime nextSearch, lastSearch;
     int misses;
     bool listWhenFound = true;    // only once each time it shows up
+    bool listed;
     readonly HashSet<Game> seen = [];
     Dictionary<(string Folder, string Name), string> covers = [];
     Action? next;                 // what was asked for while the games were being read
@@ -291,10 +315,23 @@ partial class MainWindow
     // On Linux each connection asks for the administrator password: there, only when the user clicks.
     static bool CanListAlone => Host.FakeEngine is not null || Host.Current != Os.Linux || Environment.UserName == "root";
 
+    // Until the PS2 shows up, the page stays behind an indicator that says what to do.
     void ShowPs2()
     {
-        Ps2Status.Text = ps2 is null ? T("On the PS2, open RiptOPL and choose Start NBD Server. The program finds it by itself.") : "\u25CF  " + T("PS2 found at {0}", ps2);
+        var connecting = ps2 is null && mode == Mode.Browse;
+        Waiting.IsVisible = ps2 is null && !offline && engineReady;
+        NetworkContent.IsEnabled = !Waiting.IsVisible;
+        WaitingTitle.Text = connecting ? T("Connecting to {0}", Address.Text ?? "") : T("Waiting for the PS2");
+        WaitingNote.IsVisible = news && !connecting;
+        WaitingNote.Text = $"{Stage.Text}\n{Detail.Text}".Trim();
+        WaitingNote.Foreground = Stage.Foreground;
+        ConnectButton.IsEnabled = OfflineButton.IsEnabled = mode == Mode.Idle;
+
+        Ps2Dot.IsVisible = ps2 is not null;
+        Ps2Spinner.IsVisible = ps2 is null && engineReady;
+        Ps2Status.Text = ps2 is null ? T("Waiting for the PS2. Open RiptOPL and choose Start NBD Server.") : T("PS2 connected");
         Ps2Status.Foreground = ps2 is null ? Palette.Muted : Palette.Green;
+        ToolTip.SetTip(Ps2Status, ps2);
     }
 
     void SearchNow() { nextSearch = default; misses = 0; }
@@ -303,24 +340,57 @@ partial class MainWindow
     // until the window comes back to the front or something fails.
     async void LookForPs2()
     {
-        if (search is not null || mode != Mode.Idle || DateTime.UtcNow < nextSearch || !setupChecked || !PageNetwork.IsVisible || WindowState == WindowState.Minimized) return;
+        if (search is not null || byHand || mode != Mode.Idle || DateTime.UtcNow < nextSearch || !setupChecked || !PageNetwork.IsVisible || WindowState == WindowState.Minimized) return;
         var mine = search = new CancellationTokenSource();
-        var typed = Address.Text;
         System.Net.IPAddress? found = null;
-        try { found = await Finder.Find(typed, mine.Token); }
+        try { found = await Finder.Find(ps2 ?? TypedAddress, mine.Token); }
         catch (OperationCanceledException) { }
         search = null;
         if (mine.IsCancellationRequested) return;
         lastSearch = DateTime.UtcNow;
-        nextSearch = found is not null ? DateTime.MaxValue : lastSearch.AddSeconds(Math.Min(5 + 5 * misses++, 60));
-        if (mode != Mode.Idle || Address.Text != typed) { SearchNow(); return; }      // it changed in the meantime
-        var before = ps2;
-        ps2 = found?.ToString();
-        if (ps2 is null) listWhenFound = true; else Address.Text = ps2;
-        if (ps2 != before) ShowPs2();
-        if (ps2 is null || !listWhenFound || !CanListAlone || !engineReady) return;
+        if (mode != Mode.Idle) { SearchNow(); return; }
+        if (found is null)
+        {
+            if (ps2 is not null)
+            {
+                // A single silence may be just the network: it is only gone after two.
+                if (misses++ == 0) { nextSearch = lastSearch.AddSeconds(2); return; }
+                ps2 = null;
+                misses = 0;
+                listWhenFound = true;
+                UpdateButtons();
+            }
+            nextSearch = lastSearch.AddSeconds(Math.Min(5 + 5 * misses++, 20));
+            return;
+        }
+        nextSearch = DateTime.MaxValue;
+        Address.Text = ps2 = found.ToString();
+        offline = false;
+        UpdateButtons();
+        if (!listWhenFound || !CanListAlone || !engineReady) return;
         listWhenFound = false;
         Browse(ps2);
+    }
+
+    // Takes the address with the port, as RiptOPL shows it.
+    string? TypedAddress => (Address.Text ?? "").Trim().Replace(":10809", "") is var ip && Ipv4().IsMatch(ip) ? ip : null;
+
+    void ConnectByHand()
+    {
+        if (mode != Mode.Idle) return;
+        if (TypedAddress is not { } ip) { Tell(T("PS2 address"), T("Type the address that RiptOPL shows, only the numbers. Example: 192.168.0.10")); return; }
+        Address.Text = ip;
+        Browse(ip);
+    }
+
+    // The engine got to the drive through the typed address.
+    void Connected()
+    {
+        if (ps2 is not null) return;
+        ps2 = Address.Text;
+        byHand = true;
+        offline = listWhenFound = false;
+        UpdateButtons();
     }
 
     /// <summary>Reads the games on the PS2 and their covers, without getting in the way.</summary>
@@ -329,7 +399,12 @@ partial class MainWindow
         if (closeAfterwards || mode != Mode.Idle) return;
         RunEngine(Mode.Browse, code =>
         {
-            if (code == 0) foreach (var g in games.Except(seen).ToList()) games.Remove(g);
+            if (code == 0)
+            {
+                Connected();
+                listed = true;
+                foreach (var g in games.Except(seen).ToList()) games.Remove(g);
+            }
             else if (code != 75) Conclude(code, "");
             if (next is not { } then) return;
             next = null;
@@ -340,7 +415,7 @@ partial class MainWindow
     void StopBrowsing()
     {
         File.WriteAllText(PauseFile, "");
-        BrowsingText.Text = T("Letting go of the PS2 drive");
+        ShowBrowsing(T("Letting go of the PS2 drive"));
         UpdateButtons();
     }
 
@@ -356,19 +431,19 @@ partial class MainWindow
 
     // ------------------------------------------------------------------- actions
 
-    string? ReadAddress()
+    /// <summary>Null if the PS2 is not there: the page goes back to waiting for it.</summary>
+    string? Ps2Address()
     {
-        // Takes the address with the port, as RiptOPL shows it.
-        var ip = (Address.Text ?? "").Trim().Replace(":10809", "");
-        if (Ipv4().IsMatch(ip)) { Address.Text = ip; return ip; }
-        if (ip.Length == 0) Tell(T("The PS2 was not found yet"), T("Start the NBD server in RiptOPL and wait a few seconds. If it still does not show up, type the address that RiptOPL shows."));
-        else Tell(T("PS2 address"), T("Type the address that RiptOPL shows, only the numbers. Example: 192.168.0.10"));
+        if (ps2 is not null) return ps2;
+        offline = false;
+        SearchNow();
+        UpdateButtons();
         return null;
     }
 
     void Run(string action, string success, string hint = " ")
     {
-        if (ReadAddress() is not { } ip) return;
+        if (Ps2Address() is not { } ip) return;
         needsRepair = false;
         RunEngine(Mode.Network, c => Conclude(c, success, hint), action, ip);
     }
@@ -390,7 +465,7 @@ partial class MainWindow
     // Artwork, info, widescreen and Game Collection for every game on the PS2.
     void CompleteGames()
     {
-        if (ReadAddress() is not { } ip) return;
+        if (Ps2Address() is not { } ip) return;
         needsRepair = false;
         RunEngine(Mode.Network, c =>
         {
@@ -413,7 +488,7 @@ partial class MainWindow
         if (mode == Mode.Queue) RequestPause();
         else if (repairFirst)
         {
-            if (ReadAddress() is not { } ip) return;
+            if (Ps2Address() is not { } ip) return;
             needsRepair = false;
             RunEngine(Mode.Network, c =>
             {
@@ -429,7 +504,7 @@ partial class MainWindow
 
     void CopyQueue()
     {
-        if (ReadAddress() is not { } ip) return;
+        if (Ps2Address() is not { } ip) return;
         foreach (var g in queue.Where(g => g.Finished).ToList()) queue.Remove(g);
         // The paused game goes first: that way the index already saved is still good.
         running = [.. queue.OrderBy(g => g.State != GameState.Paused)];

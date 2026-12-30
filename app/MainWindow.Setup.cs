@@ -99,7 +99,7 @@ partial class MainWindow
             engineReady = true;
             SetupBanner.IsVisible = false;
             SearchNow();
-            End(T("All set"), T("Start the NBD server on the PS2. The program finds it by itself."), true);
+            End(T("All set"), " ", true);
         }
         catch (System.ComponentModel.Win32Exception) { End(T("It did not work"), T("WSL cannot be installed without administrator permission.")); }
 

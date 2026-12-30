@@ -74,8 +74,8 @@ partial class MainWindow : Window
         var next = Successor = new MainWindow { Width = Width, Height = Height, WindowStartupLocation = WindowStartupLocation.Manual, Position = Position, WindowState = WindowState };
         foreach (var g in games) next.games.Add(g);
         next.covers = covers;
-        (next.ps2, next.listWhenFound) = (ps2, listWhenFound);
-        next.ShowPs2();
+        (next.ps2, next.byHand, next.offline, next.listWhenFound, next.listed) = (ps2, byHand, offline, listWhenFound, listed);
+        next.Advanced.IsVisible = Advanced.IsVisible;
         next.Log.Text = Log.Text;
         (NavDrive.IsChecked == true ? next.NavDrive : NavLog.IsChecked == true ? next.NavLog : next.NavNetwork).IsChecked = true;
         next.UpdateButtons();

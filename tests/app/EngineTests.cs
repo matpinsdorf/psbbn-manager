@@ -30,7 +30,7 @@ public class EngineTests() : TestBase(fakeEngine: false)
             Finder.Addresses = () => [System.Net.IPAddress.Parse("127.0.0.1")];
             Finder.Find = Finder.Search;
             Open();
-            await Until(() => Text("Ps2Status").EndsWith("PS2 found at 127.0.0.1"), 60);
+            await Until(() => Text("Ps2Status") == "PS2 connected", 60);
             await Until(() => Idle && Text("GamesTitle") == "Games on the PS2 (1)", 60);
             Find<CheckBox>("ToCollection").IsChecked = false;
             Click("TestButton");

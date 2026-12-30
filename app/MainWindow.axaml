@@ -39,107 +39,145 @@
     </Border>
 
     <!-- PS2 over the network -->
-    <Grid x:Name="PageNetwork" Grid.Column="1" Margin="26,20" RowDefinitions="Auto,*,Auto">
-      <StackPanel Margin="0,0,0,16">
-        <TextBlock Classes="title" Text="{l:T 'Install games over the network'}"/>
-        <TextBlock x:Name="Ps2Status" Margin="0,3,0,12" TextWrapping="Wrap"/>
-        <Border x:Name="SetupBanner" IsVisible="False" Background="#2B2312" BorderBrush="#5C4A1E" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
-          <DockPanel>
-            <Button x:Name="SetupButton" DockPanel.Dock="Right" Content="{l:T 'Set up'}" Margin="14,0,0,0"/>
-            <TextBlock x:Name="SetupText" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#FFD98A"/>
-          </DockPanel>
-        </Border>
-        <WrapPanel LineSpacing="8">
-          <TextBlock Text="{l:T 'PS2 address'}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-          <TextBox x:Name="Address" Width="130" Margin="0,0,10,0" PlaceholderText="192.168.0.10"/>
-          <Button x:Name="TestButton" Content="{l:T 'Test connection'}" Margin="0,0,8,0"/>
-          <Button x:Name="CompleteButton" Content="{l:T 'Complete games'}" Margin="0,0,8,0" ToolTip.Tip="{l:T 'Goes through every game on the PS2 and downloads what is missing: cover, background, screenshots, info and widescreen cheats. Also adds them to the Game Collection'}"/>
-          <Button x:Name="RepairButton" Content="{l:T 'Repair drive'}" Margin="0,0,8,0" ToolTip.Tip="{l:T 'Use it after the network or the power went out in the middle of a copy'}"/>
-          <Button x:Name="CleanButton" Content="{l:T 'Delete partial copies'}" ToolTip.Tip="{l:T 'Frees the space of paused copies that you will not finish'}"/>
-        </WrapPanel>
-      </StackPanel>
-
-      <Grid Grid.Row="1" ColumnDefinitions="3*,16,2*">
-        <Border Classes="panel" Padding="8">
-          <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="8,4,4,8">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button x:Name="RemoveButton" Content="{l:T 'Remove'}"/>
-                <Button x:Name="AddButton" Content="{l:T 'Add games'}"/>
-              </StackPanel>
-              <TextBlock x:Name="QueueTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            </DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Margin="10,8">
-              <TextBlock Classes="muted small" Text="{l:T 'Every game goes with cover, screenshots and info. Also include:'}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-              <WrapPanel>
-                <CheckBox x:Name="ToCollection" Margin="0,0,18,0" Content="{l:T 'PSBBN Game Collection'}"/>
-                <CheckBox x:Name="Widescreen" Margin="0,0,18,0" Content="{l:T 'Widescreen (16:9)'}" ToolTip.Tip="{l:T 'Downloads and turns on the 16:9 cheat for the PS2 games that have one'}"/>
-                <CheckBox x:Name="VirtualCards" Content="{l:T 'Virtual memory card'}" ToolTip.Tip="{l:T 'Creates an 8 MB memory card on the drive for each PS2 game. The game then saves to it, and not to the real memory card'}"/>
-              </WrapPanel>
-            </StackPanel>
-            <Panel>
-              <TextBlock x:Name="QueueEmpty" Classes="muted" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="30"/>
-              <ListBox x:Name="QueueList" SelectionMode="Multiple">
-                <ListBox.ItemTemplate>
-                  <DataTemplate x:DataType="l:Game">
-                    <Grid ColumnDefinitions="*,86,70,126">
-                      <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                      <Button Grid.Column="1" Content="{Binding Kind}" Click="OnToggleKind" Padding="6,2" FontSize="12" Margin="6,0" HorizontalAlignment="Stretch" ToolTip.Tip="{l:T 'Click to switch between DVD and CD'}"/>
-                      <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Size}" TextAlignment="Right" VerticalAlignment="Center"/>
-                      <TextBlock Grid.Column="3" Text="{Binding Status}" Foreground="{Binding Color}" TextAlignment="Right" VerticalAlignment="Center"/>
-                    </Grid>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
+    <Panel x:Name="PageNetwork" Grid.Column="1">
+      <Grid x:Name="NetworkContent" Margin="26,20" RowDefinitions="Auto,*,Auto">
+        <StackPanel Margin="0,0,0,16">
+          <TextBlock Classes="title" Text="{l:T 'Install games over the network'}"/>
+          <DockPanel Margin="0,3,0,12">
+            <Panel DockPanel.Dock="Left" Width="13" Height="13" Margin="0,3,8,0" VerticalAlignment="Top">
+              <Arc x:Name="Ps2Spinner" Classes="spinner" StrokeThickness="2"/>
+              <Ellipse x:Name="Ps2Dot" Width="9" Height="9" Fill="#4CC38A"/>
             </Panel>
+            <TextBlock x:Name="Ps2Status" TextWrapping="Wrap" HorizontalAlignment="Left"/>
           </DockPanel>
-        </Border>
-        <Border Grid.Column="2" Classes="panel" Padding="8">
-          <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="8,4,4,8">
-              <Button x:Name="ListButton" DockPanel.Dock="Right" Content="{l:T 'Refresh'}" ToolTip.Tip="{l:T 'Reads the games on the PS2 again'}"/>
-              <TextBlock x:Name="GamesTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <Border x:Name="SetupBanner" IsVisible="False" Background="#2B2312" BorderBrush="#5C4A1E" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
+            <DockPanel>
+              <Button x:Name="SetupButton" DockPanel.Dock="Right" Content="{l:T 'Set up'}" Margin="14,0,0,0"/>
+              <TextBlock x:Name="SetupText" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#FFD98A"/>
             </DockPanel>
-            <StackPanel x:Name="Browsing" DockPanel.Dock="Bottom" Margin="8,8,8,4" IsVisible="False">
-              <TextBlock x:Name="BrowsingText" Classes="muted small" TextTrimming="CharacterEllipsis"/>
-              <ProgressBar x:Name="BrowsingBar" Margin="0,5,0,0" Maximum="1000"/>
+          </Border>
+          <WrapPanel LineSpacing="8">
+            <Button x:Name="TestButton" Content="{l:T 'Test connection'}" Margin="0,0,8,0"/>
+            <Button x:Name="CompleteButton" Content="{l:T 'Complete games'}" Margin="0,0,8,0" ToolTip.Tip="{l:T 'Goes through every game on the PS2 and downloads what is missing: cover, background, screenshots, info and widescreen cheats. Also adds them to the Game Collection'}"/>
+            <Button x:Name="RepairButton" Content="{l:T 'Repair drive'}" Margin="0,0,8,0" ToolTip.Tip="{l:T 'Use it after the network or the power went out in the middle of a copy'}"/>
+            <Button x:Name="CleanButton" Content="{l:T 'Delete partial copies'}" ToolTip.Tip="{l:T 'Frees the space of paused copies that you will not finish'}"/>
+          </WrapPanel>
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="3*,16,2*">
+          <Border Classes="panel" Padding="8">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="8,4,4,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                  <Button x:Name="RemoveButton" Content="{l:T 'Remove'}"/>
+                  <Button x:Name="AddButton" Content="{l:T 'Add games'}"/>
+                </StackPanel>
+                <TextBlock x:Name="QueueTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <StackPanel DockPanel.Dock="Bottom" Margin="10,8">
+                <TextBlock Classes="muted small" Text="{l:T 'Every game goes with cover, screenshots and info. Also include:'}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <WrapPanel>
+                  <CheckBox x:Name="ToCollection" Margin="0,0,18,0" Content="{l:T 'PSBBN Game Collection'}"/>
+                  <CheckBox x:Name="Widescreen" Margin="0,0,18,0" Content="{l:T 'Widescreen (16:9)'}" ToolTip.Tip="{l:T 'Downloads and turns on the 16:9 cheat for the PS2 games that have one'}"/>
+                  <CheckBox x:Name="VirtualCards" Content="{l:T 'Virtual memory card'}" ToolTip.Tip="{l:T 'Creates an 8 MB memory card on the drive for each PS2 game. The game then saves to it, and not to the real memory card'}"/>
+                </WrapPanel>
+              </StackPanel>
+              <Panel>
+                <TextBlock x:Name="QueueEmpty" Classes="muted" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="30"/>
+                <ListBox x:Name="QueueList" SelectionMode="Multiple">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="l:Game">
+                      <Grid ColumnDefinitions="*,86,70,126">
+                        <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Path}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="{Binding Kind}" Click="OnToggleKind" Padding="6,2" FontSize="12" Margin="6,0" HorizontalAlignment="Stretch" ToolTip.Tip="{l:T 'Click to switch between DVD and CD'}"/>
+                        <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Size}" TextAlignment="Right" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="3" Text="{Binding Status}" Foreground="{Binding Color}" TextAlignment="Right" VerticalAlignment="Center"/>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Panel>
+            </DockPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="panel" Padding="8">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Top" Margin="8,4,4,8">
+                <Button x:Name="ListButton" DockPanel.Dock="Right" Content="{l:T 'Refresh'}" ToolTip.Tip="{l:T 'Reads the games on the PS2 again'}"/>
+                <TextBlock x:Name="GamesTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <StackPanel x:Name="Browsing" DockPanel.Dock="Bottom" Margin="8,8,8,4" IsVisible="False">
+                <DockPanel>
+                  <Arc DockPanel.Dock="Left" Classes="spinner" Width="12" Height="12" StrokeThickness="2" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="BrowsingText" Classes="muted small" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ProgressBar x:Name="BrowsingBar" Margin="0,6,0,0" Maximum="1000"/>
+              </StackPanel>
+              <Panel>
+                <StackPanel x:Name="LoadingGames" VerticalAlignment="Center" Margin="20" Spacing="16" IsVisible="False">
+                  <Arc Classes="spinner" Width="44" Height="44" StrokeThickness="4"/>
+                  <TextBlock x:Name="LoadingText" Classes="muted" TextAlignment="Center" TextWrapping="Wrap"/>
+                </StackPanel>
+                <TextBlock x:Name="GamesEmpty" Classes="muted" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="20"/>
+                <ListBox x:Name="GamesList">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="l:Game">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <Border Width="46" Height="64" CornerRadius="4" ClipToBounds="True" Background="#1A2338">
+                          <Panel>
+                            <TextBlock Classes="muted small" Text="{Binding Kind}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}"/>
+                            <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                          </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+                          <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                          <TextBlock Classes="muted small">
+                            <Run Text="{Binding Kind}"/><Run Text="{Binding Size, StringFormat='    {0}'}"/>
+                          </TextBlock>
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Panel>
+            </DockPanel>
+          </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Classes="panel" Padding="18,14" Margin="0,16,0,0">
+          <DockPanel>
+            <Button x:Name="ActionButton" DockPanel.Dock="Right" Classes="primary" MinWidth="130" VerticalAlignment="Center" Margin="20,0,0,0"/>
+            <StackPanel>
+              <TextBlock x:Name="Stage" Text="{l:T 'Ready to start'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <ProgressBar x:Name="Bar" Margin="0,9,0,7" Maximum="1000"/>
+              <TextBlock x:Name="Detail" Classes="muted" FontSize="13" TextWrapping="Wrap" Text=" "/>
             </StackPanel>
-            <ListBox x:Name="GamesList">
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="l:Game">
-                  <Grid ColumnDefinitions="Auto,*">
-                    <Border Width="46" Height="64" CornerRadius="4" ClipToBounds="True" Background="#1A2338">
-                      <Panel>
-                        <TextBlock Classes="muted small" Text="{Binding Kind}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}"/>
-                        <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                      </Panel>
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
-                      <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Classes="muted small">
-                        <Run Text="{Binding Kind}"/><Run Text="{Binding Size, StringFormat='    {0}'}"/>
-                      </TextBlock>
-                    </StackPanel>
-                  </Grid>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
           </DockPanel>
         </Border>
       </Grid>
 
-      <Border Grid.Row="2" Classes="panel" Padding="18,14" Margin="0,16,0,0">
-        <DockPanel>
-          <Button x:Name="ActionButton" DockPanel.Dock="Right" Classes="primary" MinWidth="130" VerticalAlignment="Center" Margin="20,0,0,0"/>
+      <!-- On top of the page until the PS2 shows up -->
+      <Panel x:Name="Waiting" Background="#D00B0F1A">
+        <Border Classes="panel" CornerRadius="12" Padding="36,34,36,26" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel>
-            <TextBlock x:Name="Stage" Text="{l:T 'Ready to start'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-            <ProgressBar x:Name="Bar" Margin="0,9,0,7" Maximum="1000"/>
-            <TextBlock x:Name="Detail" Classes="muted" FontSize="13" TextWrapping="Wrap" Text=" "/>
+            <Arc Classes="spinner" Width="60" Height="60" StrokeThickness="5"/>
+            <TextBlock x:Name="WaitingTitle" FontSize="21" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,26,0,0"/>
+            <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Text="{l:T 'Open RiptOPL on the PS2 and choose Start NBD Server. The console has to be on the same network as this computer.'}"/>
+            <TextBlock x:Name="WaitingNote" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,0"/>
+            <Button x:Name="AdvancedButton" Classes="link" HorizontalAlignment="Center" Margin="0,20,0,0" Content="{l:T 'Advanced options'}"/>
+            <StackPanel x:Name="Advanced" Margin="0,12,0,0" IsVisible="False">
+              <TextBlock Classes="muted small" TextAlignment="Center" TextWrapping="Wrap" Text="{l:T 'If the PS2 does not show up, type the address that RiptOPL shows on the TV.'}"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,10,0,0">
+                <TextBox x:Name="Address" Width="170" PlaceholderText="192.168.0.10"/>
+                <Button x:Name="ConnectButton" Content="{l:T 'Connect'}"/>
+              </StackPanel>
+              <Button x:Name="OfflineButton" Classes="link" HorizontalAlignment="Center" Margin="0,12,0,0" Content="{l:T 'Continue without the PS2'}"/>
+            </StackPanel>
           </StackPanel>
-        </DockPanel>
-      </Border>
-    </Grid>
+        </Border>
+      </Panel>
+    </Panel>
 
     <!-- Drive on this PC -->
     <Panel x:Name="PageDrive" Grid.Column="1" Margin="26,20" IsVisible="False">

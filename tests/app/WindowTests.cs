@@ -20,13 +20,21 @@ public class WindowTests : TestBase
     List<Game> OnPs2 => [.. Find<ListBox>("GamesList").Items.Cast<Game>()];
     Button Action => Find<Button>("ActionButton");
     static readonly System.Net.IPAddress ps2 = System.Net.IPAddress.Parse("192.168.0.77");
+    bool IsWaiting => Find<Panel>("Waiting").IsVisible;
 
-    void OpenWithGames()
+    /// <summary>Opens the window with the PS2 already on, and waits for the list of games.</summary>
+    async Task OpenConnected()
+    {
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(ps2);
+        Open();
+        await Until(() => !IsWaiting && OnPs2.Count == 2 && Idle);
+    }
+
+    async Task OpenWithGames()
     {
         var track = MakeFile("Race (Japan).bin", new byte[2352 * 100]);
         var cue = MakeFile("Race (Japan).cue", "FILE \"Race (Japan).bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n"u8.ToArray());
-        Open();
-        Find<TextBox>("Address").Text = "192.168.0.10:10809";
+        await OpenConnected();
         Window.AddGames([MakeFile("Ação & Cia's [v1.0].iso", Iso(2, true)), MakeFile("Small Game (USA).iso", Iso(1, false)), cue]);
         Assert.Equal(new FileInfo(track).Length, Queue[2].Bytes);
     }
@@ -34,8 +42,7 @@ public class WindowTests : TestBase
     [AvaloniaFact]
     public async Task TestShowsStagesAndGames()
     {
-        Open();
-        Find<TextBox>("Address").Text = "192.168.0.10";
+        await OpenConnected();
         Screenshot("1-start");
         Click("TestButton");
         await Until(() => Find<ProgressBar>("Bar").Value is > 0 and < 1000);
@@ -50,17 +57,24 @@ public class WindowTests : TestBase
     {
         var on = false;
         Finder.Find = (_, _) => Task.FromResult(on ? ps2 : null);
+        Behave("slow");
         Open();
         await Task.Delay(500);
-        Assert.StartsWith("On the PS2, open RiptOPL", Text("Ps2Status"));
-        Click("TestButton");
-        Assert.Equal("The PS2 was not found yet", Text("ConfirmTitle"));
-        Click("ConfirmYes");
+        Assert.True(IsWaiting);
+        Assert.Equal("Waiting for the PS2", Text("WaitingTitle"));
+        Assert.False(Find<Button>("TestButton").IsEffectivelyEnabled);
+        Assert.False(Find<TextBox>("Address").IsEffectivelyVisible);
+        Screenshot("10-waiting");
 
         on = true;
+        await Until(() => !IsWaiting);
+        Assert.Equal("PS2 connected", Text("Ps2Status"));
+        await Until(() => Text("LoadingText") == "Connecting to the PS2");
+        Assert.True(Find<StackPanel>("LoadingGames").IsVisible);
+        Screenshot("11-loading");
         await Until(() => OnPs2.Count == 2 && Idle);
+        Assert.False(Find<StackPanel>("LoadingGames").IsVisible);
         Assert.Equal("192.168.0.77", Find<TextBox>("Address").Text);
-        Assert.EndsWith("PS2 found at 192.168.0.77", Text("Ps2Status"));
         Assert.Equal("Ready to start", Text("Stage"));
         await Until(() => OnPs2.All(g => g.Cover is not null));
         Assert.False(Find<StackPanel>("Browsing").IsVisible);
@@ -85,8 +99,9 @@ public class WindowTests : TestBase
     public async Task InstallingDoesNotWaitForTheCovers()
     {
         Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(ps2);
+        await OpenWithGames();
         Behave("slow-covers");
-        OpenWithGames();
+        Click("ListButton");
         await Until(() => Text("BrowsingText") == "Loading the covers");
         Screenshot("9-covers");
         Click("ActionButton");
@@ -116,23 +131,69 @@ public class WindowTests : TestBase
     [AvaloniaFact]
     public async Task LongWaitShowsACounter()
     {
+        await OpenConnected();
         Behave("slow");
-        Open();
-        Find<TextBox>("Address").Text = "192.168.0.10";
         Click("TestButton");
         await Until(() => Text("Detail").StartsWith("Working for"));
         await Until(() => Idle);
     }
 
     [AvaloniaFact]
-    public async Task WithoutServerSaysWhatToDo()
+    public async Task WhenThePs2GoesAwayWaitsForItAgain()
     {
+        await OpenConnected();
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(null);
         Behave("no-server");
-        Open();
-        Find<TextBox>("Address").Text = "192.168.0.10";
         Click("TestButton");
         await Until(() => Idle && Text("Stage") == "It did not work");
         Assert.Contains("RiptOPL", Text("Detail"));
+        Assert.False(IsWaiting);        // one silence is not enough
+        await Until(() => IsWaiting);
+        Assert.Contains("It did not work\nNo connection.", Text("WaitingNote"));
+        Screenshot("12-gone");
+        Behave("fine");
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(ps2);
+        await Until(() => !IsWaiting);
+    }
+
+    [AvaloniaFact]
+    public async Task TypedAddressConnectsWithoutTheSearch()
+    {
+        Open();
+        Click("AdvancedButton");
+        Assert.True(Find<TextBox>("Address").IsEffectivelyVisible);
+        Find<TextBox>("Address").Text = "192.168.0.10:10809";
+        Behave("no-list");
+        Click("ConnectButton");
+        Assert.Equal("Connecting to 192.168.0.10", Text("WaitingTitle"));
+        await Until(() => Idle);
+        Assert.True(IsWaiting);
+        Assert.Equal("It did not work\nCould not open the games partition.", Text("WaitingNote"));
+        Screenshot("13-advanced");
+
+        Behave("fine");
+        Click("ConnectButton");
+        await Until(() => !IsWaiting);
+        await Until(() => Idle);
+        Assert.Equal(2, OnPs2.Count);
+        await Task.Delay(2500);         // the search does not see it, and that is fine
+        Assert.False(IsWaiting);
+        Assert.Equal("PS2 connected", Text("Ps2Status"));
+    }
+
+    [AvaloniaFact]
+    public void QueueCanBePreparedWithoutThePs2()
+    {
+        Open();
+        Click("AdvancedButton");
+        Click("OfflineButton");
+        Assert.False(IsWaiting);
+        Window.AddGames([MakeFile("Game.iso", Iso(1, true))]);
+        Assert.Equal("The games show up here when the PS2 connects.", Text("GamesEmpty"));
+        Screenshot("14-offline");
+        Click("ActionButton");
+        Assert.True(IsWaiting);
+        Assert.True(Idle);
     }
 
     [AvaloniaTheory]
@@ -142,8 +203,9 @@ public class WindowTests : TestBase
     public void WrongAddressDoesNotStart(string ip)
     {
         Open();
+        Click("AdvancedButton");
         Find<TextBox>("Address").Text = ip;
-        Click("TestButton");
+        Click("ConnectButton");
         Assert.True(Find<Panel>("Confirm").IsVisible);
         Assert.True(Idle);
     }
@@ -151,10 +213,9 @@ public class WindowTests : TestBase
     [AvaloniaFact]
     public async Task CopyPausesResumesAndFinishes()
     {
-        OpenWithGames();
+        await OpenWithGames();
         Assert.Equal(["PS2 DVD", "PS2 CD", "PS1"], Queue.Select(g => g.Kind));
         Click("ActionButton");
-        Assert.Equal("192.168.0.10", Find<TextBox>("Address").Text);
         await Until(() => Queue[0].Status is "40%" or "45%" or "50%");
         Assert.Matches(@"MB of 1\.00 GB    0\.7 MB/s    \d+ min left    After this one: 2", Text("Detail"));
         Screenshot("2-copying");
@@ -165,7 +226,7 @@ public class WindowTests : TestBase
 
         // Closing and opening again remembers the pause.
         Window.Close();
-        Open();
+        await OpenConnected();
         Assert.Equal("Paused", Queue[0].Status);
         Assert.Equal("Resume", Action.Content);
         Assert.Equal("PS2 CD", Queue[1].Kind);
@@ -179,7 +240,7 @@ public class WindowTests : TestBase
     [AvaloniaFact]
     public async Task DropAsksForRepairAndContinues()
     {
-        OpenWithGames();
+        await OpenWithGames();
         Behave("drop");
         Click("ActionButton");
         await Until(() => Idle);
@@ -193,7 +254,7 @@ public class WindowTests : TestBase
     [AvaloniaFact]
     public async Task ClosingHalfwayPausesFirst()
     {
-        OpenWithGames();
+        await OpenWithGames();
         Click("ActionButton");
         await Until(() => Queue[0].Status.EndsWith('%'));
         var closed = false;
@@ -268,6 +329,9 @@ public class WindowTests : TestBase
             .SelectMany(c => new[] { (c as TextBlock)?.Text, (c as ContentControl)?.Content as string, ToolTip.GetTip(c) as string }).OfType<string>().ToList();
         Assert.Contains("Instalar PSBBN e HOSDMenu", shown);
         Assert.Contains("Testar conexão", shown);
+        Assert.Contains("Esperando o PS2", shown);
+        Click("AdvancedButton");
+        Screenshot("15-waiting-pt");
         Assert.Equal([], shown.Intersect(english));
         Window.ForTests_AskToErase();
         Assert.Equal("Instalar PSBBN e HOSDMenu: apagar o disco?", Text("ConfirmTitle"));
@@ -276,7 +340,7 @@ public class WindowTests : TestBase
     [AvaloniaFact]
     public async Task LanguageChangesWithoutLosingAnything()
     {
-        OpenWithGames();
+        await OpenWithGames();
         Click("TestButton");
         await Until(() => Idle);
         Assert.Equal("Install", Action.Content);
@@ -305,7 +369,7 @@ public class WindowTests : TestBase
 
         // And it is remembered.
         Window.Close();
-        Open();
+        await OpenConnected();
         Assert.Equal("Reparar e retomar", Action.Content);
         Find<ComboBox>("LanguageBox").SelectedIndex = 0;
         Window = Window.Successor!;
