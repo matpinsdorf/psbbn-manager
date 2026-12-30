@@ -1,11 +1,11 @@
-# No Mac o motor roda numa máquina Lima. Este teste demora, então só roda quando
-# essa parte muda: cria a máquina pelo botão Preparar e copia um jogo por ela.
-name: Mac com Lima
+# On the Mac the engine runs in a Lima machine. This test takes long, so it only runs
+# when that part changes: creates the machine with the Set up button and copies a game through it.
+name: Mac with Lima
 
 on:
   push:
     branches: [main]
-    paths: [motor/lima.yaml, motor/preparar.sh, app/Janela.Preparo.cs, app/Sistema.cs, .github/workflows/mac.yml]
+    paths: [engine/lima.yaml, engine/prepare.sh, app/MainWindow.Setup.cs, app/Host.cs, .github/workflows/mac.yml]
   workflow_dispatch:
 
 permissions:
@@ -14,29 +14,29 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  PSBBN_MAQUINA: psbbn-teste
+  PSBBN_MACHINE: psbbn-test
 
 jobs:
   lima:
-    runs-on: macos-15-intel      # os de Apple Silicon do GitHub nao abrem maquinas virtuais
+    runs-on: macos-15-intel      # the Apple Silicon ones of GitHub cannot open virtual machines
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - name: Montar os testes
+      - name: Build the tests
         run: |
-          mkdir -p "$HOME/temporario"; echo "TMPDIR=$HOME/temporario/" >> "$GITHUB_ENV"   # a maquina so enxerga a pasta da pessoa
-          dotnet build testes/app/Psbbn.Testes.csproj -o "$HOME/temporario/testes"
-      - name: Preparar, pelo programa
-        run: dotnet test "$HOME/temporario/testes/Psbbn.Testes.dll" --filter FullyQualifiedName~DoZero --logger "console;verbosity=normal"
-      - name: Testes do motor dentro da maquina
+          mkdir -p "$HOME/temporary"; echo "TMPDIR=$HOME/temporary/" >> "$GITHUB_ENV"   # the machine only sees the home folder
+          dotnet build tests/app/PsbbnManager.Tests.csproj -o "$HOME/temporary/tests"
+      - name: Set up, through the program
+        run: dotnet test "$HOME/temporary/tests/PsbbnManager.Tests.dll" --filter FullyQualifiedName~FromScratch --logger "console;verbosity=normal"
+      - name: Engine tests inside the machine
         run: |
-          limactl shell --workdir / "$PSBBN_MAQUINA" sudo apt-get -q -y install make gcc xxd imagemagick curl
-          limactl shell --workdir / "$PSBBN_MAQUINA" sudo bash "$PWD/testes/motor/rodar.sh" nbd "gravar normal"
-      - name: Janela e motor juntos
-        run: PSBBN_PALCO=9 dotnet test "$HOME/temporario/testes/Psbbn.Testes.dll" --filter FullyQualifiedName~PausaERetomaNoMotor --logger "console;verbosity=normal"
-      - name: Registro da maquina, se falhou
+          limactl shell --workdir / "$PSBBN_MACHINE" sudo apt-get -q -y install make gcc xxd imagemagick curl
+          limactl shell --workdir / "$PSBBN_MACHINE" sudo bash "$PWD/tests/engine/run.sh" nbd "copy normal"
+      - name: App and engine together
+        run: PSBBN_FAKE_PS2=9 dotnet test "$HOME/temporary/tests/PsbbnManager.Tests.dll" --filter FullyQualifiedName~OnTheRealEngine --logger "console;verbosity=normal"
+      - name: Machine log, if it failed
         if: failure()
-        run: tail -n 60 "$HOME"/.lima/"$PSBBN_MAQUINA"/*.log || true
+        run: tail -n 60 "$HOME"/.lima/"$PSBBN_MACHINE"/*.log || true

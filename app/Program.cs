@@ -1,6 +1,6 @@
 using Avalonia;
 
-namespace Psbbn;
+namespace PsbbnManager;
 
 static class Program
 {

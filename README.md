@@ -1,119 +1,132 @@
 <div align="center">
 
-<img src="app/Assets/icone.png" width="96" alt="">
+<img src="app/Assets/icon.png" width="96" alt="">
 
-# PSBBN Gerenciador
+# PSBBN Manager
 
-**Instale jogos no HD do PS2 sem tirar o HD do PS2.**
+**Install games on the hard drive of your PS2 without taking the drive out of the PS2.**
 
-[![Baixar](https://img.shields.io/github/v/release/matpinsdorf/psbbn-gerenciador?label=baixar&color=3d7bf2)](https://github.com/matpinsdorf/psbbn-gerenciador/releases/latest)
-[![Testes e release](https://github.com/matpinsdorf/psbbn-gerenciador/actions/workflows/release.yml/badge.svg)](https://github.com/matpinsdorf/psbbn-gerenciador/actions/workflows/release.yml)
-[![Licença GPL-3.0](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-4cc38a)](LICENSE)
+[![Download](https://img.shields.io/github/v/release/matpinsdorf/psbbn-manager?include_prereleases&label=download&color=3d7bf2)](https://github.com/matpinsdorf/psbbn-manager/releases)
+[![Tests and release](https://github.com/matpinsdorf/psbbn-manager/actions/workflows/release.yml/badge.svg)](https://github.com/matpinsdorf/psbbn-manager/actions/workflows/release.yml)
+![Status: alpha](https://img.shields.io/badge/status-alpha-e5b454)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-4cc38a)](LICENSE)
 
-[English](#english)
-
-<img src="docs/rede.png" width="820" alt="Fila de jogos sendo copiada para o PS2 pela rede, com progresso e botão de pausar">
+<img src="docs/screenshot.png" width="820" alt="PSBBN Manager with a PS1 game in the queue, ready to be copied to the PS2">
 
 </div>
 
-Para quem usa o [PSBBN Definitive Project](https://github.com/CosmicScale/PSBBN-Definitive-Project), que põe o
-PlayStation Broadband Navigator num HD moderno. Este programa conversa com o console pela rede de casa e copia os
-jogos direto para o disco dele. Também abre as funções do instalador original, para quando o HD está ligado no computador.
+A desktop app for people who use the [PSBBN Definitive Project](https://github.com/CosmicScale/PSBBN-Definitive-Project),
+which puts the PlayStation Broadband Navigator on a modern drive. It talks to the console over your home network and copies
+games straight to its drive. It also opens the original installer, for when the drive is attached to the computer.
 
-## O que ele faz
+> [!WARNING]
+> **This is an alpha.** It writes to the drive of your PS2. Keep another copy of anything you do not want to lose, and
+> [open an issue](https://github.com/matpinsdorf/psbbn-manager/issues) if something goes wrong.
 
-- **Copia jogos de PS2 e PS1 pela rede**, em fila. É só arrastar os arquivos: `.iso` e `.zso` de PS2, `.cue` de PS1.
-- **Pausa e retoma.** Dá para desligar tudo e continuar outro dia. Se a rede cair, a cópia segue de onde parou.
-- **Completa cada jogo** com capa, fotos da tela, ficha e código de widescreen. Memory card virtual é opcional.
-- **Põe o jogo na Coleção do PSBBN**, a lista bonita da tela inicial, e não só no OPL.
-- **Cuida do disco.** Confere a rede antes de gravar, guarda no computador uma cópia do índice do disco, compara o que
-  gravou e tem um botão para reparar depois de uma queda.
+## Standing on the shoulders of
 
-## Baixar
+This app would not exist without two projects. If you like it, go give them a star first.
 
-Pegue o arquivo do seu sistema na [**última versão**](https://github.com/matpinsdorf/psbbn-gerenciador/releases/latest). Não precisa instalar.
+- **[PSBBN Definitive Project](https://github.com/CosmicScale/PSBBN-Definitive-Project)**, by **[CosmicScale](https://github.com/CosmicScale)** and contributors.
+  The system on the drive, the installer, the drive tools, the artwork databases. PSBBN Manager downloads it from the original repository and runs its scripts.
+- **[RiptOPL](https://github.com/NathanNeurotic/RiptOPL)**, by **[NathanNeurotic](https://github.com/NathanNeurotic)**.
+  The game loader that opens the drive to the network on the PS2, and that runs the games.
 
-| Sistema | Arquivo | Como abrir |
+[Everyone else who made this possible](#credits) is at the end of the page.
+
+## What it does
+
+- **Copies PS2 and PS1 games over the network**, in a queue. Just drag the files in: `.iso` and `.zso` for PS2, `.cue` for PS1.
+- **Pauses and resumes.** Turn everything off and go on another day. If the network drops, the copy continues from where it stopped.
+- **Completes each game** with cover, screenshots, info and widescreen cheat. A virtual memory card is optional.
+- **Adds the game to the PSBBN Game Collection**, and not only to OPL.
+- **Takes care of the drive.** It checks the network before writing, keeps a copy of the drive index on the computer, compares
+  what it wrote, and has a button to repair the drive after a dropped connection.
+- **Speaks English and Portuguese** ([screenshot](docs/screenshot-pt.png)). Pick the language in the sidebar.
+
+## Download
+
+Get the file for your system on the [**releases page**](https://github.com/matpinsdorf/psbbn-manager/releases). There is nothing to install.
+
+| System | File | How to open |
 | --- | --- | --- |
-| Windows 10 e 11 | `windows-x64.exe` | Dois cliques. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** e **Executar assim mesmo**. |
-| Linux | `linux-x64.tar.gz` | Extraia e abra `PSBBN-Gerenciador`. Funciona em distribuições com `apt`, `dnf` ou `pacman`. |
-| Mac, Apple Silicon | `macos-arm64.dmg` | Arraste para Aplicativos. Na primeira vez, o macOS bloqueia: libere em **Ajustes > Privacidade e Segurança > Abrir Mesmo Assim**. |
-| Mac, Intel | `macos-x64.dmg` | Igual. |
+| Windows 10 and 11 | `windows-x64.exe` | Double-click. If "Windows protected your PC" shows up, click **More info** and **Run anyway**. |
+| Linux | `linux-x64.tar.gz` | Extract and open `PSBBN-Manager`. Works on distributions with `apt`, `dnf` or `pacman`. |
+| Mac, Apple Silicon | `macos-arm64.dmg` | Drag to Applications. macOS blocks it the first time: allow it in **Settings > Privacy & Security > Open Anyway**. |
+| Mac, Intel | `macos-x64.dmg` | Same as above. |
 
-Os avisos aparecem porque o programa não tem assinatura paga. Os arquivos são gerados pelo próprio GitHub a partir deste
-código, e você pode conferir isso com `gh attestation verify ARQUIVO --repo matpinsdorf/psbbn-gerenciador`.
+The warnings show up because the app has no paid signature. The files are built by GitHub itself from this code, and you can
+check that with `gh attestation verify FILE --repo matpinsdorf/psbbn-manager`.
 
 > [!NOTE]
-> Num PS2 de verdade, a cópia pela rede só foi usada a partir do Windows até agora. As versões de Linux e Mac passam
-> pelos testes automáticos, com um PS2 simulado. Se usar uma delas, [conte como foi](https://github.com/matpinsdorf/psbbn-gerenciador/issues).
+> On a real PS2, copying over the network has only been used from Windows so far. The Linux and Mac versions go through
+> the automated tests, with a simulated PS2. If you use one of them, [tell us how it went](https://github.com/matpinsdorf/psbbn-manager/issues).
 
-## Primeiro uso
+## First use
 
-**Você precisa de** um PS2 com o PSBBN Definitive Project já instalado no HD, cabo de rede, e o console no mesmo roteador que o computador.
+**You need** a PS2 with the PSBBN Definitive Project already installed on the drive, a network cable, and the console on the same router as the computer.
 
-1. Abra o programa e clique em **Preparar**, se ele pedir. Ele monta o Linux em que as ferramentas rodam: WSL no Windows,
-   [Lima](https://lima-vm.io) no Mac. É uma vez só e baixa cerca de 1 GB.
-2. No PS2, abra o **RiptOPL** e escolha **Iniciar o Servidor NBD**. O endereço aparece na tela.
-3. No programa, digite o endereço e clique em **Testar conexão**.
-4. Arraste os jogos para a fila e clique em **Instalar**.
+1. Open the app and click **Set up**, if it asks. It prepares the Linux in which the tools run: WSL on Windows,
+   [Lima](https://lima-vm.io) on the Mac. It is done once, and downloads about 1 GB.
+2. On the PS2, open **RiptOPL**, turn on **Write Operations** in the settings and choose **Start NBD Server**. The address shows up on the screen.
+3. In the app, type the address and click **Test connection**.
+4. Drag your games into the queue and click **Install**.
 
 > [!TIP]
-> O PS2 é lento na rede: por volta de 0,6 MB/s. Um jogo de 4 GB leva umas duas horas. Deixe a fila rodando à noite, ou pause quando quiser jogar.
+> The PS2 is slow on the network: around 0.6 MB/s. A 4 GB game takes about two hours. Leave the queue running overnight, or pause it when you want to play.
 
-Se já havia jogos no HD, **Completar jogos** baixa o que falta de capa, ficha e widescreen e põe todos na Coleção.
+If there were already games on the drive, **Complete games** downloads the missing covers, info and widescreen cheats and adds all of them to the Game Collection.
 
-## HD ligado no computador
+## Drive attached to the computer
 
-<img src="docs/disco.png" width="820" alt="Página que lista os discos do computador e as seis funções do instalador original">
+The second page opens the original installer: install from scratch, update, copy games, music, movies and photos.
+On Windows and Linux it runs inside the app, with buttons for its questions. On the Mac it opens in Terminal, and only on Apple Silicon.
 
-A segunda página abre as funções do instalador original: instalar do zero, atualizar, copiar jogos, músicas, filmes e fotos.
-No Windows e no Linux ele roda dentro do programa, com botões para as perguntas. No Mac ele abre no Terminal, e só em Apple Silicon.
+When you install games this way, answer **Add**. The option **Synchronize** deletes from the drive whatever is not in the folder on the computer, including the games that went over the network.
 
-Ao instalar jogos por aqui, responda **Adicionar**. A opção **Sincronizar** apaga do HD o que não está na pasta do computador, inclusive os jogos que foram pela rede.
+## Your data
 
-## Seus dados
+- Nothing is sent anywhere. The app talks to your PS2 and downloads artwork and tools from the same sources as the original project.
+- Settings and copies of the drive index are in `%LOCALAPPDATA%\PSBBN-Manager` (Windows), `~/.local/share/PSBBN-Manager` (Linux) or `~/Library/Application Support/PSBBN-Manager` (Mac).
 
-- Nada é enviado a lugar nenhum. O programa fala com o seu PS2 e baixa artes e ferramentas das mesmas fontes do projeto original.
-- Configurações e cópias do índice ficam em `%LOCALAPPDATA%\PSBBN-Gerenciador` (Windows), `~/.local/share/PSBBN-Gerenciador` (Linux) ou `~/Library/Application Support/PSBBN-Gerenciador` (Mac).
-- Gravar em disco sempre tem risco. Tenha outra cópia do que não quer perder.
+## How it works
 
-## Como funciona
+The app is made with [Avalonia](https://avaloniaui.net) (.NET) and only takes care of the window. The drive is handled by the
+scripts in [`engine`](engine), which run on Linux: they attach the drive of the PS2 as if it were in the computer, through the
+NBD protocol, and use the tools of the original project to create the shortcuts of the Game Collection.
 
-O programa é feito em [Avalonia](https://avaloniaui.net) (.NET) e cuida só da janela. Quem mexe no disco são os scripts da pasta
-[`motor`](motor), que rodam num Linux: eles ligam o disco do PS2 como se estivesse no computador, pelo protocolo NBD, e usam
-as ferramentas do projeto original para criar os atalhos da Coleção.
-
-| Pasta | O que tem |
+| Folder | What is in it |
 | --- | --- |
-| [`app`](app) | A janela |
-| [`motor`](motor) | Os scripts que falam com o PS2. Também funcionam sozinhos: `sudo motor/ps2-nbd.sh` |
-| [`testes`](testes) | Testes da janela e do motor, com discos falsos e o mesmo servidor NBD do RiptOPL, inclusive derrubando a rede no meio da cópia |
+| [`app`](app) | The window |
+| [`engine`](engine) | The scripts that talk to the PS2. They also work on their own: `sudo engine/ps2-nbd.sh` |
+| [`tests`](tests) | Tests of the window and of the engine, with pretend drives and the same NBD server as RiptOPL, including network drops in the middle of a copy |
 
 ```sh
-dotnet run --project app                 # abrir
-dotnet test testes/app                   # testar a janela
-sudo testes/motor/rodar.sh               # testar o motor, num Linux preparado com motor/preparar.sh
+dotnet run --project app                 # open
+dotnet test tests/app                    # test the window
+sudo tests/engine/run.sh                 # test the engine, on a Linux prepared with engine/prepare.sh
 ```
 
-Cada envio para a `main` roda todos os testes e monta os programas dos três sistemas. Se o `app` ou o `motor` mudaram, sai uma versão nova sozinha.
+Every push to `main` runs all the tests and builds the programs for the three systems. If `app` or `engine` changed, a new release comes out by itself.
 
-## Créditos
+**To add a language**, copy [`app/Languages/pt.json`](app/Languages/pt.json), translate the right-hand side and add the language to the list in [`app/Lang.cs`](app/Lang.cs). The tests point out any text that was left behind.
 
-- [PSBBN Definitive Project](https://github.com/CosmicScale/PSBBN-Definitive-Project), de CosmicScale e colaboradores: o sistema, o instalador e as ferramentas de disco. Sem ele, isto aqui não existiria.
-- [RiptOPL](https://github.com/NathanNeurotic/RiptOPL), o carregador de jogos que abre o servidor de rede no PS2, e [lwNBD](https://github.com/bignaux/lwNBD), o servidor em si.
-- [Open PS2 Loader](https://github.com/ps2homebrew/Open-PS2-Loader) e a comunidade que mantém artes, fichas e códigos de widescreen.
+## Credits
 
-Projeto não oficial, feito por fã, sem ligação com a Sony nem com os projetos acima. Não inclui jogos, BIOS nem arquivos da Sony.
-Use só cópias dos jogos que são seus. "PlayStation" e "PS2" são marcas da Sony Interactive Entertainment.
+| Project | By | What it does here |
+| --- | --- | --- |
+| [PSBBN Definitive Project](https://github.com/CosmicScale/PSBBN-Definitive-Project) | [CosmicScale](https://github.com/CosmicScale) and contributors | The system, the installer and the tools that write to the drive |
+| [PSBBN Art Database](https://github.com/CosmicScale/psbbn-art-database) and [HDD-OSD Icon Database](https://github.com/CosmicScale/HDD-OSD-Icon-Database) | [CosmicScale](https://github.com/CosmicScale) | Covers and icons of the Game Collection |
+| [RiptOPL](https://github.com/NathanNeurotic/RiptOPL) | [NathanNeurotic](https://github.com/NathanNeurotic) | Loads the games and opens the NBD server on the PS2 |
+| [Open PS2 Loader](https://github.com/ps2homebrew/Open-PS2-Loader) | [PS2 Homebrew Projects](https://github.com/ps2homebrew) | What RiptOPL is based on |
+| [lwNBD](https://github.com/bignaux/lwNBD) | [bignaux](https://github.com/bignaux) | The NBD server itself |
+| [Ember](https://github.com/Gageformer/Ember) | [Gageformer](https://github.com/Gageformer) | Runs the PS1 games |
+| [OPL Manager](https://oplmanager.com) | | Artwork for RiptOPL |
+| [OPL Widescreen Cheats](https://github.com/PS2-Widescreen/OPL-Widescreen-Cheats) | [PS2-Widescreen](https://github.com/PS2-Widescreen) | The 16:9 cheats |
 
-Licença [GPL-3.0 ou posterior](LICENSE).
+The PSBBN Definitive Project has [a longer list](https://github.com/CosmicScale/PSBBN-Definitive-Project#credits) of the people behind the tools it brings together.
 
-## English
+Unofficial fan project, with no connection to Sony or to the projects above. It does not include games, BIOS or files from Sony.
+Use only copies of games you own. "PlayStation" and "PS2" are trademarks of Sony Interactive Entertainment.
 
-PSBBN Gerenciador is a desktop app for Windows, Linux and macOS that installs PS2 and PS1 games on the hard drive of a
-PlayStation 2 running the [PSBBN Definitive Project](https://github.com/CosmicScale/PSBBN-Definitive-Project), over the home
-network and without removing the drive. Copies are queued, can be paused and resumed, and get cover art, metadata,
-widescreen cheats and an entry in the PSBBN Game Collection. It also opens the original installer when the drive is connected to the computer.
-
-Start the NBD server in RiptOPL on the console, type the address it shows, and drag your games in. The interface is in
-Brazilian Portuguese for now. Downloads are on the [releases page](https://github.com/matpinsdorf/psbbn-gerenciador/releases/latest). Unofficial fan project, GPL-3.0-or-later.
+Licensed under the [GPL-3.0 or later](LICENSE).

@@ -3,11 +3,11 @@ obj/
 .vs/
 .vscode/
 *.user
-saida/
-testes/motor/lwnbd/
+out/
+tests/engine/lwnbd/
 __pycache__/
 
-# Nada da pessoa vai para o repositório: jogos, backups, registros.
+# Nothing personal goes into the repository: games, backups, logs.
 *.iso
 *.zso
 *.cue
@@ -15,4 +15,4 @@ __pycache__/
 *.vcd
 *.gz
 *.log
-config.json
+settings.json

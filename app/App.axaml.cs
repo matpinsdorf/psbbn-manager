@@ -3,7 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 
-namespace Psbbn;
+namespace PsbbnManager;
 
 public partial class App : Application
 {
@@ -13,10 +13,9 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var janela = new Janela(desktop.Args?.Contains("--disco") == true);
-            // Um defeito na janela não pode derrubar o programa no meio de uma gravação.
-            Dispatcher.UIThread.UnhandledException += (_, e) => { janela.ErroInesperado(e.Exception); e.Handled = true; };
-            desktop.MainWindow = janela;
+            desktop.MainWindow = new MainWindow(desktop.Args?.Contains("--drive") == true);
+            // A bug in the window must not take the program down in the middle of a write.
+            Dispatcher.UIThread.UnhandledException += (_, e) => { ((MainWindow)desktop.MainWindow).UnexpectedError(e.Exception); e.Handled = true; };
         }
         base.OnFrameworkInitializationCompleted();
     }

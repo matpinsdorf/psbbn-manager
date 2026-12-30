@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PsbbnManager</RootNamespace>
+    <AssemblyName>PSBBN-Manager</AssemblyName>
+    <!-- Releases bump the last number by themselves (.github/workflows/release.yml).
+         The first two are changed here. With a suffix, the release is a pre-release. -->
+    <Version>0.1.0-alpha</Version>
+    <Product>PSBBN Manager</Product>
+    <Description>Manages the drive of a PS2 running PSBBN, over the network or attached to the computer</Description>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- No dependency on the ICU of the Linux distribution; the decimal separator comes from Lang.cs. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/**" />
+    <EmbeddedResource Include="Languages/*.json" LogicalName="languages/%(Filename)" />
+    <!-- The scripts travel inside the program and are unpacked when it starts. -->
+    <EmbeddedResource Include="../engine/*" LogicalName="engine/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="PsbbnManager.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,14 +1,14 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Psbbn.App" Name="PSBBN Gerenciador" RequestedThemeVariant="Dark">
+             x:Class="PsbbnManager.App" Name="PSBBN Manager" RequestedThemeVariant="Dark">
   <Application.Resources>
-    <SolidColorBrush x:Key="Fundo" Color="#0B0F1A"/>
-    <SolidColorBrush x:Key="Painel" Color="#121929"/>
-    <SolidColorBrush x:Key="Borda" Color="#23304C"/>
-    <SolidColorBrush x:Key="Texto" Color="#E6ECF7"/>
-    <SolidColorBrush x:Key="Suave" Color="#93A1BC"/>
-    <SolidColorBrush x:Key="Azul" Color="#3D7BF2"/>
-    <!-- Campos desligados, sem o cinza do tema padrao. -->
+    <SolidColorBrush x:Key="Backdrop" Color="#0B0F1A"/>
+    <SolidColorBrush x:Key="Panel" Color="#121929"/>
+    <SolidColorBrush x:Key="Outline" Color="#23304C"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#E6ECF7"/>
+    <SolidColorBrush x:Key="Muted" Color="#93A1BC"/>
+    <SolidColorBrush x:Key="Accent" Color="#3D7BF2"/>
+    <!-- Disabled fields, without the grey of the default theme. -->
     <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#0F1523"/>
     <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#23304C"/>
     <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#7D8AA5"/>
@@ -18,6 +18,15 @@
     <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedDisabled" Color="#3A4866"/>
     <SolidColorBrush x:Key="CheckBoxForegroundCheckedDisabled" Color="#7D8AA5"/>
     <SolidColorBrush x:Key="CheckBoxForegroundUncheckedDisabled" Color="#7D8AA5"/>
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="#0F1523"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1A2338"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#1A2338"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#0F1523"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#33425F"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#23304C"/>
+    <SolidColorBrush x:Key="ComboBoxForegroundDisabled" Color="#7D8AA5"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#121929"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#33425F"/>
     <FontFamily x:Key="Mono">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
   </Application.Resources>
   <Application.Styles>
@@ -26,6 +35,6 @@
         <ColorPaletteResources x:Key="Dark" Accent="#3D7BF2" RegionColor="#0B0F1A"/>
       </FluentTheme.Palettes>
     </FluentTheme>
-    <StyleInclude Source="avares://PSBBN-Gerenciador/Estilo.axaml"/>
+    <StyleInclude Source="avares://PSBBN-Manager/Styles.axaml"/>
   </Application.Styles>
 </Application>
