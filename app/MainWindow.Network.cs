@@ -56,8 +56,10 @@ partial class MainWindow
         repairFirst = settings.RepairFirst && queue.Count > 0;
         if (paused) SetStage(T("There is a paused copy"), T("Start the NBD server on the PS2 and click Resume."), Palette.Yellow);
 
-        TestButton.Click += (_, _) => { if (ReadAddress() is not null) { games.Clear(); Run("test", T("Good connection to the PS2"), T("The reads are reliable. You can click Complete games or Install.")); } };
-        ListButton.Click += (_, _) => { if (ReadAddress() is not null) { games.Clear(); Run("list", T("List of games read")); } };
+        ShowPs2();
+        Address.TextChanged += (_, _) => { if (ps2 is not null && Address.Text != ps2) { ps2 = null; ShowPs2(); SearchNow(); } };
+        TestButton.Click += (_, _) => Run("test", T("Good connection to the PS2"), T("The reads are reliable. You can click Complete games or Install."));
+        ListButton.Click += (_, _) => { if (ReadAddress() is { } ip) Browse(ip); };
         CompleteButton.Click += (_, _) => CompleteGames();
         RepairButton.Click += (_, _) => { repairFirst = false; Run("repair", T("Drive checked, no errors")); };
         CleanButton.Click += (_, _) => Ask(T("Delete partial copies?"),
@@ -116,15 +118,19 @@ partial class MainWindow
 
     void UpdateButtons()
     {
-        var idle = mode == Mode.Idle;
-        foreach (var b in new Control[] { TestButton, CompleteButton, RepairButton, CleanButton, ListButton }) b.IsEnabled = idle && engineReady;
-        foreach (var b in new Control[] { RemoveButton, Address, ToCollection, Widescreen, VirtualCards, SetupButton, FindDisks, ChooseFolder, AdminButton, LanguageBox }) b.IsEnabled = idle;
+        // Reading the games gives way to anything else that is asked for.
+        var idle = mode == Mode.Idle || mode == Mode.Browse && next is null && !closeAfterwards;
+        foreach (var b in new Control[] { TestButton, CompleteButton, RepairButton, CleanButton }) b.IsEnabled = idle && engineReady;
+        foreach (var b in new Control[] { RemoveButton, ToCollection, Widescreen, VirtualCards, SetupButton, FindDisks, ChooseFolder, AdminButton }) b.IsEnabled = idle;
+        Address.IsEnabled = LanguageBox.IsEnabled = mode == Mode.Idle;
+        ListButton.IsEnabled = mode == Mode.Idle && engineReady;
+        Browsing.IsVisible = mode == Mode.Browse;
         Options.IsEnabled = idle && CanUseDrive;
 
         var pending = queue.Count(g => !g.Finished);
         QueueEmpty.IsVisible = queue.Count == 0;
         QueueTitle.Text = T("Queue") + (pending > 0 ? $" ({pending})" : "");
-        GamesTitle.Text = T("Games on the PS2") + (games.Count > 0 ? $" ({games.Count})" : "");
+        ShowGameCount();
         if (mode == Mode.Queue)
         {
             ActionButton.Content = pausing ? T("Pausing") : T("Pause");
@@ -137,24 +143,35 @@ partial class MainWindow
         }
     }
 
+    void ShowGameCount() => GamesTitle.Text = T("Games on the PS2") + (games.Count > 0 ? $" ({games.Count})" : "");
+
     // --------------------------------------------------- talking to the engine
 
     void RunEngine(Mode newMode, Action<int> onEnd, params string[] command)
     {
+        if (AfterBrowsing(() => RunEngine(newMode, onEnd, command))) return;
+        search?.Cancel();
         mode = newMode;
         lastError = "";
         canPause = pausing = completing = false;
-        Bar.Value = 0;
+        seen.Clear();
         File.Delete(PauseFile);
-        SetStage(Host.Current == Os.Linux ? T("Starting") : T("Starting Linux"));
+        var starting = Host.Current == Os.Linux ? T("Starting") : T("Starting Linux");
+        if (mode == Mode.Browse) (BrowsingText.Text, BrowsingBar.Value) = (starting, 0);
+        else
+        {
+            Bar.Value = 0;
+            SetStage(starting);
+        }
         WriteLog($"\n[{Now}] {string.Join(' ', command)}");
         static string Flag(CheckBox c) => c.IsChecked == true ? "1" : "0";
         var engine = Host.Engine("ps2-nbd.sh",
             [$"PSBBN_PAUSE={Host.ToLinux(PauseFile)}", $"PSBBN_NBD_BACKUP={Host.ToLinux(BackupsFolder)}",
-             $"PSBBN_COLLECTION={Flag(ToCollection)}", $"PSBBN_WIDESCREEN={Flag(Widescreen)}", $"PSBBN_VMC={Flag(VirtualCards)}"], command);
+             $"PSBBN_COVERS={Host.ToLinux(Host.Covers)}", $"PSBBN_COLLECTION={Flag(ToCollection)}", $"PSBBN_WIDESCREEN={Flag(Widescreen)}", $"PSBBN_VMC={Flag(VirtualCards)}"], command);
         Start(engine, OnEngineLine, code =>
         {
             mode = Mode.Idle;
+            if (code is not (0 or 75)) SearchNow();
             onEnd(code);
             SaveSettings();
             if (closeAfterwards && mode == Mode.Idle) Close();
@@ -179,6 +196,9 @@ partial class MainWindow
         var value = e.Groups[2].Value;
         switch (e.Groups[1].Value)
         {
+            case "stage" when mode == Mode.Browse:
+                (BrowsingText.Text, BrowsingBar.Value) = (Lang.Engine(value), 0);
+                break;
             case "stage":
                 SetStage(Lang.Engine(value));
                 Bar.Value = 0;
@@ -193,11 +213,18 @@ partial class MainWindow
                 SetGame(running[int.Parse(parts[0])], parts[1]);
                 break;
             case "progress":
-                ShowProgress([.. value.Split(' ').Select(long.Parse)]);
+                long[] numbers = [.. value.Split(' ').Select(long.Parse)];
+                if (mode == Mode.Browse) BrowsingBar.Value = 1000.0 * numbers[0] / Math.Max(numbers[1], 1); else ShowProgress(numbers);
                 break;
             case "item":
-                var fields = value.Split('|', 3);
-                PutOnPs2(fields[2], fields[0], long.Parse(fields[1]));
+                var item = value.Split('|', 3);
+                seen.Add(PutOnPs2(item[2], item[0], long.Parse(item[1])));
+                break;
+            case "cover":
+                var cover = value.Split('|', 3);
+                var owner = PutOnPs2(cover[2], cover[0], 0);
+                covers[(owner.Folder, owner.Name)] = Path.Combine(Host.Covers, cover[1]);
+                owner.LoadCover(covers[(owner.Folder, owner.Name)]);
                 break;
         }
     }
@@ -239,10 +266,92 @@ partial class MainWindow
         Detail.Text = text;
     }
 
-    void PutOnPs2(string name, string folder, long bytes)
+    Game PutOnPs2(string name, string folder, long bytes)
     {
         name = Path.GetExtension(name).ToLowerInvariant() is ".iso" or ".zso" or ".cue" ? name[..^4] : name;
-        if (!games.Any(g => g.Name == name && g.Folder == folder)) games.Add(new Game { Name = name, Folder = folder, Bytes = bytes });
+        if (games.FirstOrDefault(g => g.Name == name && g.Folder == folder) is { } known) return known;
+        var game = new Game { Name = name, Folder = folder, Bytes = bytes };
+        if (covers.TryGetValue((folder, name), out var cover)) game.LoadCover(cover);
+        games.Insert(games.TakeWhile(g => string.Compare(g.Name, name, StringComparison.OrdinalIgnoreCase) <= 0).Count(), game);
+        ShowGameCount();
+        return game;
+    }
+
+    // ------------------------------------------------------------ finding the PS2
+
+    string? ps2;                  // where it answered
+    CancellationTokenSource? search;
+    DateTime nextSearch, lastSearch;
+    int misses;
+    bool listWhenFound = true;    // only once each time it shows up
+    readonly HashSet<Game> seen = [];
+    Dictionary<(string Folder, string Name), string> covers = [];
+    Action? next;                 // what was asked for while the games were being read
+
+    // On Linux each connection asks for the administrator password: there, only when the user clicks.
+    static bool CanListAlone => Host.FakeEngine is not null || Host.Current != Os.Linux || Environment.UserName == "root";
+
+    void ShowPs2()
+    {
+        Ps2Status.Text = ps2 is null ? T("On the PS2, open RiptOPL and choose Start NBD Server. The program finds it by itself.") : "\u25CF  " + T("PS2 found at {0}", ps2);
+        Ps2Status.Foreground = ps2 is null ? Palette.Muted : Palette.Green;
+    }
+
+    void SearchNow() { nextSearch = default; misses = 0; }
+
+    // Called all the time while nothing is running. After finding it, leaves the PS2 alone
+    // until the window comes back to the front or something fails.
+    async void LookForPs2()
+    {
+        if (search is not null || mode != Mode.Idle || DateTime.UtcNow < nextSearch || !setupChecked || !PageNetwork.IsVisible || WindowState == WindowState.Minimized) return;
+        var mine = search = new CancellationTokenSource();
+        var typed = Address.Text;
+        System.Net.IPAddress? found = null;
+        try { found = await Finder.Find(typed, mine.Token); }
+        catch (OperationCanceledException) { }
+        search = null;
+        if (mine.IsCancellationRequested) return;
+        lastSearch = DateTime.UtcNow;
+        nextSearch = found is not null ? DateTime.MaxValue : lastSearch.AddSeconds(Math.Min(5 + 5 * misses++, 60));
+        if (mode != Mode.Idle || Address.Text != typed) { SearchNow(); return; }      // it changed in the meantime
+        var before = ps2;
+        ps2 = found?.ToString();
+        if (ps2 is null) listWhenFound = true; else Address.Text = ps2;
+        if (ps2 != before) ShowPs2();
+        if (ps2 is null || !listWhenFound || !CanListAlone || !engineReady) return;
+        listWhenFound = false;
+        Browse(ps2);
+    }
+
+    /// <summary>Reads the games on the PS2 and their covers, without getting in the way.</summary>
+    void Browse(string ip)
+    {
+        if (closeAfterwards || mode != Mode.Idle) return;
+        RunEngine(Mode.Browse, code =>
+        {
+            if (code == 0) foreach (var g in games.Except(seen).ToList()) games.Remove(g);
+            else if (code != 75) Conclude(code, "");
+            if (next is not { } then) return;
+            next = null;
+            then();
+        }, "list", ip);
+    }
+
+    void StopBrowsing()
+    {
+        File.WriteAllText(PauseFile, "");
+        BrowsingText.Text = T("Letting go of the PS2 drive");
+        UpdateButtons();
+    }
+
+    /// <summary>If the games are being read, stops that, leaves the action for later and returns true.</summary>
+    bool AfterBrowsing(Action action)
+    {
+        if (mode != Mode.Browse) return false;
+        next = action;
+        SetStage(T("Letting go of the PS2 drive"));
+        StopBrowsing();
+        return true;
     }
 
     // ------------------------------------------------------------------- actions
@@ -252,7 +361,8 @@ partial class MainWindow
         // Takes the address with the port, as RiptOPL shows it.
         var ip = (Address.Text ?? "").Trim().Replace(":10809", "");
         if (Ipv4().IsMatch(ip)) { Address.Text = ip; return ip; }
-        Tell(T("PS2 address"), T("Type the address that RiptOPL shows, only the numbers. Example: 192.168.0.10"));
+        if (ip.Length == 0) Tell(T("The PS2 was not found yet"), T("Start the NBD server in RiptOPL and wait a few seconds. If it still does not show up, type the address that RiptOPL shows."));
+        else Tell(T("PS2 address"), T("Type the address that RiptOPL shows, only the numbers. Example: 192.168.0.10"));
         return null;
     }
 
@@ -287,6 +397,7 @@ partial class MainWindow
             mustComplete = c != 0 && completing;
             repairFirst |= mustComplete;
             Conclude(c, T("Every game is complete"));
+            if (c == 0) Browse(ip);
         }, "complete", ip);
     }
 
@@ -329,7 +440,7 @@ partial class MainWindow
         paused = needsRepair = false;
         failures = 0;
         current = null;
-        RunEngine(Mode.Queue, OnQueueEnd, "queue", ip, Host.ToLinux(QueueFile)!);
+        RunEngine(Mode.Queue, c => { OnQueueEnd(c); if (c == 0) Browse(ip); }, "queue", ip, Host.ToLinux(QueueFile)!);
     }
 
     void OnQueueEnd(int code)

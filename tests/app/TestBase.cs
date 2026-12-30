@@ -28,6 +28,7 @@ public abstract class TestBase : IDisposable
     protected TestBase(bool fakeEngine = true)
     {
         Host.Data = Folder;
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(null);      // the tests do not search the real network
         Host.FakeEngine = fakeEngine ? (script, args) =>
             new(OperatingSystem.IsWindows() ? "python" : "python3", [Path.Combine(AppContext.BaseDirectory, "fake_engine.py"), Folder, script, .. args]) : null;
     }
@@ -77,6 +78,7 @@ public abstract class TestBase : IDisposable
     {
         Window?.Close();
         Host.FakeEngine = null;
+        Finder.Find = Finder.Search;
         Lang.Use("en");
         try { Directory.Delete(Folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }

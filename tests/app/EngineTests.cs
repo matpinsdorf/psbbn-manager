@@ -25,8 +25,13 @@ public class EngineTests() : TestBase(fakeEngine: false)
             "NSR02"u8.CopyTo(bytes.AsSpan(18 * 2048 + 1));
             var path = MakeFile("Race & Co (Brasil) - Edição.iso", bytes);
 
+            // The pretend PS2 has the same server as RiptOPL: it must be found, and still be fine afterwards.
+            Finder.Port = int.Parse(data[3]);
+            Finder.Addresses = () => [System.Net.IPAddress.Parse("127.0.0.1")];
+            Finder.Find = Finder.Search;
             Open();
-            Find<TextBox>("Address").Text = "127.0.0.1";
+            await Until(() => Text("Ps2Status").EndsWith("PS2 found at 127.0.0.1"), 60);
+            await Until(() => Idle && Text("GamesTitle") == "Games on the PS2 (1)", 60);
             Find<CheckBox>("ToCollection").IsChecked = false;
             Click("TestButton");
             await Until(() => Idle, 60);
@@ -43,6 +48,7 @@ public class EngineTests() : TestBase(fakeEngine: false)
             Click("ActionButton");
             await Until(() => Idle, 60);
             Assert.Equal("1 game installed", Text("Stage"));
+            Assert.Equal("Games on the PS2 (2)", Text("GamesTitle"));
             Assert.NotEmpty(Directory.GetFiles(Path.Combine(Folder, "backups"), "index-*.gz"));
 
             ps2.Send($"compare {Host.ToLinux(path)}");

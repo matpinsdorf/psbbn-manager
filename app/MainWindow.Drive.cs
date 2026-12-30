@@ -199,6 +199,7 @@ partial class MainWindow
 
     void Begin()
     {
+        if (AfterBrowsing(Begin)) return;
         mode = Mode.Drive;
         terminalPaused = false;
         TerminalPause.Content = T("Pause");

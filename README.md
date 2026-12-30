@@ -36,6 +36,7 @@ This app would not exist without two projects. If you like it, go give them a st
 
 ## What it does
 
+- **Finds the PS2 by itself** and shows the games that are already on the drive, with their covers.
 - **Copies PS2 and PS1 games over the network**, in a queue. Just drag the files in: `.iso` and `.zso` for PS2, `.cue` for PS1.
 - **Pauses and resumes.** Turn everything off and go on another day. If the network drops, the copy continues from where it stopped.
 - **Completes each game** with cover, screenshots, info and widescreen cheat. A virtual memory card is optional.
@@ -68,8 +69,8 @@ check that with `gh attestation verify FILE --repo matpinsdorf/psbbn-manager`.
 
 1. Open the app and click **Set up**, if it asks. It prepares the Linux in which the tools run: WSL on Windows,
    [Lima](https://lima-vm.io) on the Mac. It is done once, and downloads about 1 GB.
-2. On the PS2, open **RiptOPL**, turn on **Write Operations** in the settings and choose **Start NBD Server**. The address shows up on the screen.
-3. In the app, type the address and click **Test connection**.
+2. On the PS2, open **RiptOPL**, turn on **Write Operations** in the settings and choose **Start NBD Server**.
+3. In a few seconds the app finds the console and lists its games. If it does not, type the address that shows up on the TV. On Linux, click **Refresh** to see the games, because reading the drive asks for your password.
 4. Drag your games into the queue and click **Install**.
 
 > [!TIP]

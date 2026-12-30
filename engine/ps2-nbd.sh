@@ -32,6 +32,7 @@
 #            PSBBN_VMC=1          create virtual memory cards for PS2 games
 #            PSBBN_PAUSE=FILE     pause the copy (exit code 75) once this file exists
 #            PSBBN_NBD_BACKUP=DIR where to keep the backups of the drive index
+#            PSBBN_COVERS=DIR     list also brings the cover of each game to this folder
 #            PSBBN_EVENTS=1       "@@" lines with the progress, for the app
 
 set -u
@@ -44,6 +45,7 @@ DEV="${PSBBN_NBD_DEV:-/dev/nbd0}"   # only changed by the tests
 ALIAS="${DEV}p"
 MNT="/run/psbbn-net-${DEV##*/}"
 HELPER="$(dirname "$(readlink -f "$0")")/ps2_disk.py"
+TOOLKIT="${PSBBN_TOOLKIT:-/root/PSBBN-Definitive-Project}"
 # Contains the names of the user's games: never inside the repository.
 BACKUP_DIR="${PSBBN_NBD_BACKUP:-/var/lib/psbbn-manager/backups}"
 
@@ -90,9 +92,11 @@ cleanup() {
     if [[ "$CONNECTED" == 1 ]]; then
         disconnect || printf '  [ERROR] %s\n' "Could not disconnect $DEV." >&2
     fi
-    # On Linux the engine runs as root: give the backups back to whoever opened the app.
-    local owner="${PKEXEC_UID:-${SUDO_UID:-}}"
-    [[ -z "$owner" || ! -d "$BACKUP_DIR" ]] || chown -R "$owner" "$BACKUP_DIR"
+    # On Linux the engine runs as root: give the files back to whoever opened the app.
+    local owner="${PKEXEC_UID:-${SUDO_UID:-}}" folder
+    for folder in "$BACKUP_DIR" "${PSBBN_COVERS:-}"; do
+        [[ -z "$owner" || ! -d "$folder" ]] || chown -R "$owner" "$folder"
+    done
 }
 
 check_ip() {
@@ -384,7 +388,7 @@ repair() {
     if ! python3 -I "$HELPER" apa-check "$DEV"; then
         # Only undoes what this program itself left half done.
         table=$(ls -1 "$BACKUP_DIR"/partitions-*.gz 2>/dev/null | tail -n1)
-        [[ -s "${PSBBN_TOOLKIT:-/root/PSBBN-Definitive-Project}/logs/network-shortcut-in-progress" && -n "$table" ]] \
+        [[ -s "$TOOLKIT/logs/network-shortcut-in-progress" && -n "$table" ]] \
             || die "The partition table of the PS2 has errors. Do not write anything; the backups are in $BACKUP_DIR."
         python3 -I "$HELPER" apa-restore "$table" "$DEV" || die "Could not restore the partition table."
         blockdev --flushbufs "$DEV"
@@ -505,9 +509,16 @@ case "${1:-}" in
         connect "$2"
         mount_ro
         python3 -I "$HELPER" list "$MNT" || exit 1
+        code=0
+        if [[ -n "${PSBBN_COVERS:-}" ]]; then
+            # Reads a little of many files: reading ahead would only waste network.
+            echo 16 > "/sys/block/${DEV##*/}/queue/read_ahead_kb"
+            python3 -I "$HELPER" covers "$MNT" "$TOOLKIT" "$PSBBN_COVERS"; code=$?
+        fi
         umount "$MNT"
         disconnect || die "Could not disconnect $DEV."
         ok "Disconnected."
+        exit "$code"
         ;;
     repair)
         check_ip "${2:-}"

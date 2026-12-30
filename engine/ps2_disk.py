@@ -10,6 +10,7 @@ Part of PSBBN Manager (GPL-3.0-or-later).
   ps2_disk.py sample FOLDER
   ps2_disk.py measure DEVICE MB
   ps2_disk.py list OPL_FOLDER
+  ps2_disk.py covers OPL_FOLDER TOOLKIT FOLDER_ON_THE_PC
   ps2_disk.py clean OPL_FOLDER
   ps2_disk.py apa-save DEVICE FILE
   ps2_disk.py apa-check DEVICE [FILE [NEW_PARTITION...]]
@@ -337,15 +338,24 @@ def identify(path, kind, opl, toolkit):
             return ""
 
 
+def known_games(toolkit):
+    try:
+        with open(os.path.join(toolkit, "logs", "network-games.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def remember_games(toolkit, cache):
+    folder = os.path.join(toolkit, "logs")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "network-games.json"), "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in cache.items() if v}, f, ensure_ascii=False)
+
+
 def identify_all(opl, toolkit, only=()):
     """[(date, path, type, fields)] of the games on the PS2, remembering known ones."""
-    cache_file = os.path.join(toolkit, "logs", "network-games.json")
-    try:
-        with open(cache_file, encoding="utf-8") as f:
-            cache = json.load(f)
-    except (OSError, ValueError):
-        cache = {}
-
+    cache = known_games(toolkit)
     games = [g for g in list_games(opl) if not only or g[2] in only]
     known = []
     event("stage", "Identifying the games on the PS2")
@@ -360,10 +370,51 @@ def identify_all(opl, toolkit, only=()):
         if kind == "EMBER":
             fields[0] = re.sub(r" +", " ", re.sub(r"\(disc .\)", "", fields[0], flags=re.I)).strip()
         known.append((date, path, kind, fields))
-    os.makedirs(os.path.dirname(cache_file), exist_ok=True)
-    with open(cache_file, "w", encoding="utf-8") as f:
-        json.dump({k: v for k, v in cache.items() if v}, f, ensure_ascii=False)
+    remember_games(toolkit, cache)
     return known
+
+
+def bring_covers(opl, toolkit, target):
+    """Brings the RiptOPL cover of each game to the PC. What is already there is not read again."""
+    cache = known_games(toolkit)
+    folder = os.path.join(opl, "ART")
+    art = {}
+    for e in os.scandir(folder) if os.path.isdir(folder) else ():
+        match = re.fullmatch(r"([^.].*)_COV\.(png|jpg)", e.name, re.I)
+        if match:
+            art[match[1]] = e
+
+    def bring(game, read):
+        """False if the cover has to be read from the PS2 and `read` is off."""
+        key, kind, path, _, _ = game
+        fields = cache.get(key, "").split("|")
+        cover = art.get(fields[1]) if len(fields) == 7 else None
+        if cover is None:
+            return read or len(fields) == 7
+        here, info = os.path.join(target, cover.name), cover.stat()
+        if not os.path.exists(here) or os.path.getsize(here) != info.st_size or abs(os.path.getmtime(here) - info.st_mtime) > 2:
+            if not read:
+                return False
+            with open(cover.path, "rb") as src, open(here + ".part", "wb") as dst:
+                dst.write(src.read())
+            os.utime(here + ".part", (info.st_mtime, info.st_mtime))
+            os.replace(here + ".part", here)
+        event("cover", f"{kind}|{cover.name}|{os.path.basename(path)}")
+        return True
+
+    os.makedirs(target, exist_ok=True)
+    left = [g for g in list_games(opl) if not bring(g, False)]
+    for n, game in enumerate(left):
+        if n == 0:
+            event("stage", "Loading the covers")
+        if pause_requested():
+            remember_games(toolkit, cache)
+            sys.exit(75)
+        event("progress", n, len(left))
+        if not cache.get(game[0]):
+            cache[game[0]] = identify(game[2], game[1], opl, toolkit)
+        bring(game, True)
+    remember_games(toolkit, cache)
 
 
 def write_lists(opl, toolkit, folder, *only):
@@ -693,6 +744,7 @@ def sample(folder):
 
 COMMANDS = {"index-save": save_index, "index-restore": restore_index, "copy": copy, "copy-ps1": copy_ps1,
             "sample": sample, "measure": measure, "list": show_games, "clean": clean_partials,
+            "covers": bring_covers,
             "apa-save": save_apa, "apa-check": check_apa, "apa-restore": restore_apa,
             "missing": missing_games, "lists": write_lists, "merge": merge, "check": check_merge}
 

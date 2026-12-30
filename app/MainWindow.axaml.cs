@@ -7,7 +7,7 @@ using static PsbbnManager.Lang;
 
 namespace PsbbnManager;
 
-enum Mode { Idle, Setup, Network, Queue, Drive }
+enum Mode { Idle, Setup, Browse, Network, Queue, Drive }
 
 /// <summary>
 /// The window: here, what the pages have in common. Each page goes on in
@@ -53,6 +53,7 @@ partial class MainWindow : Window
         ConfirmYes.Click += (_, _) => { Confirm.IsVisible = false; onConfirm?.Invoke(); };
         ConfirmWord.TextChanged += (_, _) => { if (requiredWord is not null) ConfirmYes.IsEnabled = ConfirmWord.Text?.Trim() == requiredWord; };
         Closing += OnClosing;
+        Activated += (_, _) => { if (DateTime.UtcNow - lastSearch > TimeSpan.FromSeconds(10)) SearchNow(); };
 
         StartNetworkPage();
         StartDrivePage();
@@ -72,12 +73,16 @@ partial class MainWindow : Window
         SaveSettings();
         var next = Successor = new MainWindow { Width = Width, Height = Height, WindowStartupLocation = WindowStartupLocation.Manual, Position = Position, WindowState = WindowState };
         foreach (var g in games) next.games.Add(g);
+        next.covers = covers;
+        (next.ps2, next.listWhenFound) = (ps2, listWhenFound);
+        next.ShowPs2();
         next.Log.Text = Log.Text;
         (NavDrive.IsChecked == true ? next.NavDrive : NavLog.IsChecked == true ? next.NavLog : next.NavNetwork).IsChecked = true;
         next.UpdateButtons();
         next.Show();
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.MainWindow = next;
         clock.Stop();
+        search?.Cancel();
         Closing -= OnClosing;      // the settings now belong to the other window
         Close();
     }
@@ -152,7 +157,7 @@ partial class MainWindow : Window
 
     void Step()
     {
-        if (job is not { } j) return;
+        if (job is not { } j) { LookForPs2(); return; }
         try
         {
             for (var n = 0; n < 300 && j.Process.NextLine() is { } line; n++) j.OnLine(line);
@@ -178,10 +183,15 @@ partial class MainWindow : Window
 
     void OnClosing(object? s, WindowClosingEventArgs e)
     {
-        if (mode == Mode.Idle) { SaveSettings(); return; }
+        if (mode == Mode.Idle) { search?.Cancel(); SaveSettings(); return; }
         e.Cancel = true;
         switch (mode)
         {
+            case Mode.Browse:
+                closeAfterwards = true;
+                next = null;
+                StopBrowsing();
+                break;
             case Mode.Queue when !closeAfterwards:
                 closeAfterwards = true;
                 RequestPause();

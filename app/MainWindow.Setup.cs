@@ -6,7 +6,7 @@ namespace PsbbnManager;
 /// <summary>First run: gets ready the Linux in which the engine runs.</summary>
 partial class MainWindow
 {
-    bool engineReady;
+    bool engineReady, setupChecked;
 
     static string ReadyFile => Path.Combine(Host.Data, "ready");
 
@@ -15,8 +15,10 @@ partial class MainWindow
         SetupButton.Click += (_, _) => SetUpLinux();
         // Without waiting: the check starts Linux, which takes a few seconds.
         engineReady = true;
-        if (Host.FakeEngine is not null) return;
-        if (await WhatIsMissing() is not { } missing) return;
+        if (Host.FakeEngine is not null) { setupChecked = true; return; }
+        var missing = await WhatIsMissing();
+        setupChecked = true;
+        if (missing is null) return;
         engineReady = false;
         SetupText.Text = missing + " " + T("It is done once, and downloads about 1 GB.");
         SetupBanner.IsVisible = true;
@@ -96,7 +98,8 @@ partial class MainWindow
             File.WriteAllText(ReadyFile, Host.Version);
             engineReady = true;
             SetupBanner.IsVisible = false;
-            End(T("All set"), T("Start the NBD server on the PS2, type its address and click Test connection."), true);
+            SearchNow();
+            End(T("All set"), T("Start the NBD server on the PS2. The program finds it by itself."), true);
         }
         catch (System.ComponentModel.Win32Exception) { End(T("It did not work"), T("WSL cannot be installed without administrator permission.")); }
 

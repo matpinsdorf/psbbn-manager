@@ -42,8 +42,7 @@
     <Grid x:Name="PageNetwork" Grid.Column="1" Margin="26,20" RowDefinitions="Auto,*,Auto">
       <StackPanel Margin="0,0,0,16">
         <TextBlock Classes="title" Text="{l:T 'Install games over the network'}"/>
-        <TextBlock Classes="muted" Margin="0,3,0,12" TextWrapping="Wrap"
-                   Text="{l:T 'On the PS2, open RiptOPL and choose Start NBD Server. The address shows up on the screen.'}"/>
+        <TextBlock x:Name="Ps2Status" Margin="0,3,0,12" TextWrapping="Wrap"/>
         <Border x:Name="SetupBanner" IsVisible="False" Background="#2B2312" BorderBrush="#5C4A1E" BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,12">
           <DockPanel>
             <Button x:Name="SetupButton" DockPanel.Dock="Right" Content="{l:T 'Set up'}" Margin="14,0,0,0"/>
@@ -98,15 +97,30 @@
         <Border Grid.Column="2" Classes="panel" Padding="8">
           <DockPanel>
             <DockPanel DockPanel.Dock="Top" Margin="8,4,4,8">
-              <Button x:Name="ListButton" DockPanel.Dock="Right" Content="{l:T 'Read from the PS2'}"/>
+              <Button x:Name="ListButton" DockPanel.Dock="Right" Content="{l:T 'Refresh'}" ToolTip.Tip="{l:T 'Reads the games on the PS2 again'}"/>
               <TextBlock x:Name="GamesTitle" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </DockPanel>
+            <StackPanel x:Name="Browsing" DockPanel.Dock="Bottom" Margin="8,8,8,4" IsVisible="False">
+              <TextBlock x:Name="BrowsingText" Classes="muted small" TextTrimming="CharacterEllipsis"/>
+              <ProgressBar x:Name="BrowsingBar" Margin="0,5,0,0" Maximum="1000"/>
+            </StackPanel>
             <ListBox x:Name="GamesList">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="l:Game">
-                  <Grid ColumnDefinitions="*,64">
-                    <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding Kind}" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <Grid ColumnDefinitions="Auto,*">
+                    <Border Width="46" Height="64" CornerRadius="4" ClipToBounds="True" Background="#1A2338">
+                      <Panel>
+                        <TextBlock Classes="muted small" Text="{Binding Kind}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}"/>
+                        <Image Source="{Binding Cover}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Classes="muted small">
+                        <Run Text="{Binding Kind}"/><Run Text="{Binding Size, StringFormat='    {0}'}"/>
+                      </TextBlock>
+                    </StackPanel>
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>

@@ -1,5 +1,5 @@
 """Pretends to be the engine: the same lines, without any drive. Usage: fake_engine.py STATE SCRIPT ARGUMENTS..."""
-import json, os, re, sys, time
+import json, os, re, struct, sys, time, zlib
 
 sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 state, script, args = sys.argv[1], sys.argv[2], sys.argv[3:]
@@ -19,9 +19,20 @@ action = args[0] if args else "prepare"
 if mode == "no-server" and action == "test":
     print("  [ERROR] No connection. RiptOPL on the PS2 must be showing 'NBD Server running...'.", file=sys.stderr); sys.exit(1)
 if action in ("test", "list"):
+    if action == "list" and mode == "no-list": print("  [ERROR] Could not open the games partition.", file=sys.stderr); sys.exit(1)
     ev("stage Connecting to the PS2"); time.sleep(0.3)
     if mode == "slow": time.sleep(3)
     ev("item DVD|4700000000|Street Football (Europe).iso"); ev("item EMBER|210000000|Maze (Japan)")
+    if action == "list":
+        ev("stage Loading the covers"); os.makedirs(os.path.join(state, "covers"), exist_ok=True)
+        for n, (game, color) in enumerate((("DVD|SLES_000.01_COV.png|Street Football (Europe).iso", b"\x20\x90\x50"), ("EMBER|SLPS_000.02_COV.png|Maze (Japan)", b"\xc0\x50\x30"))):
+            ev("progress", n, 2); time.sleep(1.5 if mode == "slow-covers" else 0.1)
+            if os.path.exists(os.path.join(state, "pause")): print("  [ OK ] Disconnected."); sys.exit(75)
+            chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+            with open(os.path.join(state, "covers", game.split("|")[1]), "wb") as f:
+                f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 140, 200, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + color * 140) * 200)) + chunk(b"IEND", b""))
+            ev("cover", game)
+        print("  [ OK ] Disconnected."); sys.exit(0)
     ev("stage Checking if the network is reliable")
     for n in range(1, 9): ev("progress", n * 4000000, 32000000); time.sleep(0.05)
     print("  [ OK ] Reliable reads: 32 MB read twice, identical"); print("  [ OK ] Disconnected. Nothing was written to the PS2.")

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace PsbbnManager;
 
@@ -79,6 +80,19 @@ class Game : INotifyPropertyChanged
         GameState.Interrupted or GameState.Failed => Palette.Red,
         _ => Palette.Muted,
     };
+
+    public Bitmap? Cover { get; private set; }
+
+    /// <summary>Keeps a small copy of the image in memory. Without it, the list shows the console.</summary>
+    public async void LoadCover(string file)
+    {
+        try
+        {
+            Cover = await Task.Run(() => { using var f = File.OpenRead(file); return Bitmap.DecodeToHeight(f, 160); });
+            Changed(nameof(Cover));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { }
+    }
 
     void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

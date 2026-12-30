@@ -17,7 +17,9 @@ public class WindowTests : TestBase
     }
 
     List<Game> Queue => [.. Find<ListBox>("QueueList").Items.Cast<Game>()];
+    List<Game> OnPs2 => [.. Find<ListBox>("GamesList").Items.Cast<Game>()];
     Button Action => Find<Button>("ActionButton");
+    static readonly System.Net.IPAddress ps2 = System.Net.IPAddress.Parse("192.168.0.77");
 
     void OpenWithGames()
     {
@@ -40,7 +42,75 @@ public class WindowTests : TestBase
         Assert.Equal("Games on the PS2 (2)", Text("GamesTitle"));
         await Until(() => Idle);
         Assert.Equal("Good connection to the PS2", Text("Stage"));
-        Assert.Equal(["Street Football (Europe)", "Maze (Japan)"], Find<ListBox>("GamesList").Items.Cast<Game>().Select(g => g.Name));
+        Assert.Equal(["Maze (Japan)", "Street Football (Europe)"], OnPs2.Select(g => g.Name));
+    }
+
+    [AvaloniaFact]
+    public async Task FindsThePs2AndShowsItsGamesByItself()
+    {
+        var on = false;
+        Finder.Find = (_, _) => Task.FromResult(on ? ps2 : null);
+        Open();
+        await Task.Delay(500);
+        Assert.StartsWith("On the PS2, open RiptOPL", Text("Ps2Status"));
+        Click("TestButton");
+        Assert.Equal("The PS2 was not found yet", Text("ConfirmTitle"));
+        Click("ConfirmYes");
+
+        on = true;
+        await Until(() => OnPs2.Count == 2 && Idle);
+        Assert.Equal("192.168.0.77", Find<TextBox>("Address").Text);
+        Assert.EndsWith("PS2 found at 192.168.0.77", Text("Ps2Status"));
+        Assert.Equal("Ready to start", Text("Stage"));
+        await Until(() => OnPs2.All(g => g.Cover is not null));
+        Assert.False(Find<StackPanel>("Browsing").IsVisible);
+        await Task.Delay(200);
+        Screenshot("8-found");
+        Assert.Single(Find<TextBox>("Log").Text!.Split('\n'), l => l.EndsWith("list 192.168.0.77"));
+    }
+
+    [AvaloniaFact]
+    public async Task ListThatFailsDoesNotRepeat()
+    {
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(ps2);
+        Behave("no-list");
+        Open();
+        await Until(() => Text("Stage") == "It did not work");
+        await Task.Delay(1500);
+        Assert.Single(Find<TextBox>("Log").Text!.Split('\n'), l => l.EndsWith("list 192.168.0.77"));
+        Assert.Equal("Could not open the games partition.", Text("Detail"));
+    }
+
+    [AvaloniaFact]
+    public async Task InstallingDoesNotWaitForTheCovers()
+    {
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(ps2);
+        Behave("slow-covers");
+        OpenWithGames();
+        await Until(() => Text("BrowsingText") == "Loading the covers");
+        Screenshot("9-covers");
+        Click("ActionButton");
+        Assert.False(Action.IsEnabled);
+        await Until(() => Queue[0].Status.EndsWith('%'));
+        Click("ActionButton");
+        await Until(() => Idle);
+        Assert.Equal(GameState.Paused, Queue[0].State);
+        Assert.Equal(["Maze (Japan)", "Street Football (Europe)"], OnPs2.Select(g => g.Name));
+    }
+
+    [AvaloniaFact]
+    public async Task ClosingWhileReadingTheGamesLetsGoFirst()
+    {
+        Finder.Find = (_, _) => Task.FromResult<System.Net.IPAddress?>(ps2);
+        Behave("slow-covers");
+        Open();
+        await Until(() => Text("BrowsingText") == "Loading the covers");
+        var closed = false;
+        Window.Closed += (_, _) => closed = true;
+        Window.Close();
+        Assert.False(closed);
+        await Until(() => closed);
+        Assert.Contains("Disconnected.", Find<TextBox>("Log").Text);
     }
 
     [AvaloniaFact]

@@ -31,6 +31,7 @@ static partial class Host
     internal static Func<string, string[], Command>? FakeEngine;
 
     static string EngineFolder => Path.Combine(Data, "engine");
+    public static string Covers => Path.Combine(Data, "covers");
     public static string EngineFile(string name) => Path.Combine(EngineFolder, name);
 
     /// <summary>Takes the scripts out of the program.</summary>
