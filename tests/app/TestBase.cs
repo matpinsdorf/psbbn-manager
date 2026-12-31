@@ -22,7 +22,10 @@ static class Setup
 /// <summary>A real window (without a screen), with its own data folder and a pretend engine.</summary>
 public abstract class TestBase : IDisposable
 {
-    protected readonly string Folder = Directory.CreateTempSubdirectory("psbbn-test-").FullName;
+    // On the Mac, Linux only sees the home folder, and the temporary one is outside of it.
+    protected readonly string Folder = OperatingSystem.IsMacOS()
+        ? Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), $".psbbn-test-{Guid.NewGuid():N}")).FullName
+        : Directory.CreateTempSubdirectory("psbbn-test-").FullName;
     private protected MainWindow Window = null!;
 
     protected TestBase(bool fakeEngine = true)

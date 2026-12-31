@@ -72,7 +72,7 @@ public class EngineTests() : TestBase(fakeEngine: false)
         Assert.False(Find<Button>("TestButton").IsEnabled);
         Click("SetupButton");
         await Until(() => !Idle);
-        await Until(() => Idle, 1500);
+        await Until(() => Idle, 3600);       // on an Intel Mac, Homebrew builds Lima from source
         Assert.Equal("All set", Text("Stage"));
         Assert.True(Find<Button>("TestButton").IsEnabled);
         Window.Close();
