@@ -33,7 +33,8 @@ build() {
     [ -x "$W/$v/lwnbd-server" ] || { tail -15 "$W/$v.log"; exit 1; }
   done
 }
-server() { ( cd "$W/run" && exec "$W/${1:-rw}/lwnbd-server" hdd0 ) >"$W/srv.log" 2>&1 & SRV=$!; sleep 1; kill -0 $SRV; }
+# Without SIGPIPE, which the PS2 does not have: a client that leaves in the middle of an answer would end the server.
+server() { ( trap '' PIPE; cd "$W/run" && exec "$W/${1:-rw}/lwnbd-server" hdd0 ) >"$W/srv.log" 2>&1 & SRV=$!; sleep 1; kill -0 $SRV; }
 # bad_network KB_per_s [bytes_until_failure drop|hang|notify]
 bad_network() { python3 -I "$HERE/proxy.py" $PPORT $SPORT "$@" >"$W/prx.log" 2>&1 & PRX=$!; sleep 1; export PSBBN_NBD_PORT=$PPORT; }
 good_network() { kill $PRX; wait $PRX 2>/dev/null; PRX=; export PSBBN_NBD_PORT=$SPORT; }
