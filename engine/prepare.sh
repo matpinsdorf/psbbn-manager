@@ -21,7 +21,12 @@ event() { [[ -z "${PSBBN_EVENTS:-}" ]] || printf '@@ %s\n' "$*"; }
 has_nbd()     { [[ -b /dev/nbd0 ]] || { modprobe nbd 2>/dev/null && sleep 1 && [[ -b /dev/nbd0 ]]; }; }
 has_exfat()   { grep -qw exfat /proc/filesystems || modprobe exfat 2>/dev/null || command -v mount.exfat-fuse >/dev/null; }
 has_python()  { python3 -c 'import pyte' 2>/dev/null; }
-has_toolkit() { [[ -f "$TOOLKIT/scripts/Game-Installer.sh" && -f "$TOOLKIT/scripts/venv/bin/activate" ]]; }
+has_toolkit() {
+    [[ -f "$TOOLKIT/scripts/Game-Installer.sh" && -f "$TOOLKIT/scripts/venv/bin/activate" ]] || return 1
+    # The folder is there even if the installation of the Python packages failed halfway.
+    "$TOOLKIT/scripts/venv/bin/python3" -c 'import sys, importlib.util as u
+sys.exit(any(u.find_spec(m) is None for m in ("lz4", "natsort", "mutagen", "tqdm", "icu", "pykakasi", "PIL", "unidecode", "textual")))' 2>/dev/null
+}
 
 missing() {
     local name
@@ -76,12 +81,20 @@ fi
 if ! has_toolkit; then
     event stage "Installing the PSBBN tools (a few minutes)"
     mkdir -p "$TOOLKIT/logs"
+    # Nobody is there to answer: "press any key" counts as pressed, and "sudo" (this is
+    # already root) keeps the variables that stop apt from asking questions.
+    read() { [[ " $* " == *" -n 1 "* ]] || builtin read "$@"; }
+    sudo() { "$@"; }
+    export -f read sudo
+    export NEEDRESTART_SUSPEND=1
     # The original installer only runs in a terminal; "script" plays that part.
-    ( cd "$TOOLKIT" && TERM=xterm LAUNCHED_BY_MAIN=1 script -qec "bash scripts/Setup.sh eng" /dev/null < /dev/null ) \
-        | tr '\r' '\n' | grep --line-buffered -E '^(Setting up|\[X\]|E:)|✓' || true
+    ( cd "$TOOLKIT" && SHELL=/bin/bash TERM=xterm LAUNCHED_BY_MAIN=1 script -qec "bash scripts/Setup.sh eng" /dev/null < /dev/null ) \
+        | sed -u 's/\r/\n/g' | grep --line-buffered -E '^(Setting up|\[X\]|E:)|✓' || true
+    unset -f read sudo
 fi
 
 event stage "Checking"
 list=$(missing | paste -sd, | sed 's/,/, /g')
+[[ -z "$list" ]] || has_toolkit || tail -n 25 "$TOOLKIT/logs/setup.log" 2>/dev/null
 [[ -z "$list" ]] || die "Still missing: $list. See $TOOLKIT/logs/setup.log"
 ok "Linux is ready"
