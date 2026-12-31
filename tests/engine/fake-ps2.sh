@@ -6,8 +6,8 @@ build rw; make_drive; open_drive rw || exit 1
 mkdir -p "$W/m/DVD" "$W/m/CD" "$W/m/Ember/games" "$W/m/ART" "$W/m/CFG"
 printf '5.1.2\nAPA_SIZE = 4096\nLANG = por\n' > "$W/m/version.txt"
 iso "$W/m/DVD/Old.iso" SLUS_200.01
-umount "$W/m"; server; bad_network 8000
-echo "ready $PSBBN_NBD_DEV $PSBBN_NBD_LABEL $PSBBN_NBD_PORT"
+umount "$W/m"; server; bad_network 8000; own_toolkit
+echo "ready $PSBBN_NBD_DEV $PSBBN_NBD_LABEL $PSBBN_NBD_PORT $PSBBN_TOOLKIT"
 while read -r request file; do
   # compare FILE: is what the program copied the same as on the PC?
   [ "$request" = compare ] || continue

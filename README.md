@@ -11,7 +11,7 @@
 ![Status: alpha](https://img.shields.io/badge/status-alpha-e5b454)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-4cc38a)](LICENSE)
 
-<img src="docs/screenshot.png" width="820" alt="PSBBN Manager with a PS1 game in the queue, ready to be copied to the PS2">
+<img src="docs/screenshot.png" width="820" alt="PSBBN Manager connected to a PS2: a PS1 game in the queue and the games on the drive, with their covers">
 
 </div>
 

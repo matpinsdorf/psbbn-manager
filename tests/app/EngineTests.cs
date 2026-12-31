@@ -18,7 +18,7 @@ public class EngineTests() : TestBase(fakeEngine: false)
         try
         {
             var data = (await Line(ps2, "ready")).Split(' ');
-            Host.ExtraEnvironment = [$"PSBBN_NBD_DEV={data[1]}", $"PSBBN_NBD_LABEL={data[2]}", $"PSBBN_NBD_PORT={data[3]}", "PSBBN_DETAILS=0"];
+            Host.ExtraEnvironment = [$"PSBBN_NBD_DEV={data[1]}", $"PSBBN_NBD_LABEL={data[2]}", $"PSBBN_NBD_PORT={data[3]}", $"PSBBN_TOOLKIT={data[4]}", "PSBBN_DETAILS=0"];
             var bytes = new byte[40 << 20];
             new Random(1).NextBytes(bytes);
             "CD001"u8.CopyTo(bytes.AsSpan(32769));

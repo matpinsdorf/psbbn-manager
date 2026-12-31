@@ -62,6 +62,10 @@ public class WindowTests : TestBase
         await Task.Delay(500);
         Assert.True(IsWaiting);
         Assert.Equal("Waiting for the PS2", Text("WaitingTitle"));
+        var spinner = Window.GetVisualDescendants().OfType<Spinner>().Single(s => s.IsEffectivelyVisible);
+        var angle = spinner.StartAngle;
+        await Until(() => spinner.StartAngle != angle);
+        Assert.NotNull(spinner.Stroke);
         Assert.False(Find<Button>("TestButton").IsEffectivelyEnabled);
         Assert.False(Find<TextBox>("Address").IsEffectivelyVisible);
         Screenshot("10-waiting");

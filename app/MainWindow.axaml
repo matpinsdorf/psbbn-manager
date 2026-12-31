@@ -45,7 +45,7 @@
           <TextBlock Classes="title" Text="{l:T 'Install games over the network'}"/>
           <DockPanel Margin="0,3,0,12">
             <Panel DockPanel.Dock="Left" Width="13" Height="13" Margin="0,3,8,0" VerticalAlignment="Top">
-              <Arc x:Name="Ps2Spinner" Classes="spinner" StrokeThickness="2"/>
+              <l:Spinner x:Name="Ps2Spinner" StrokeThickness="2"/>
               <Ellipse x:Name="Ps2Dot" Width="9" Height="9" Fill="#4CC38A"/>
             </Panel>
             <TextBlock x:Name="Ps2Status" TextWrapping="Wrap" HorizontalAlignment="Left"/>
@@ -107,14 +107,14 @@
               </DockPanel>
               <StackPanel x:Name="Browsing" DockPanel.Dock="Bottom" Margin="8,8,8,4" IsVisible="False">
                 <DockPanel>
-                  <Arc DockPanel.Dock="Left" Classes="spinner" Width="12" Height="12" StrokeThickness="2" Margin="0,0,8,0"/>
+                  <l:Spinner DockPanel.Dock="Left" Width="12" Height="12" StrokeThickness="2" Margin="0,0,8,0"/>
                   <TextBlock x:Name="BrowsingText" Classes="muted small" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 </DockPanel>
                 <ProgressBar x:Name="BrowsingBar" Margin="0,6,0,0" Maximum="1000"/>
               </StackPanel>
               <Panel>
                 <StackPanel x:Name="LoadingGames" VerticalAlignment="Center" Margin="20" Spacing="16" IsVisible="False">
-                  <Arc Classes="spinner" Width="44" Height="44" StrokeThickness="4"/>
+                  <l:Spinner Width="44" Height="44" StrokeThickness="4"/>
                   <TextBlock x:Name="LoadingText" Classes="muted" TextAlignment="Center" TextWrapping="Wrap"/>
                 </StackPanel>
                 <TextBlock x:Name="GamesEmpty" Classes="muted" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="20"/>
@@ -160,7 +160,7 @@
       <Panel x:Name="Waiting" Background="#D00B0F1A">
         <Border Classes="panel" CornerRadius="12" Padding="36,34,36,26" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center">
           <StackPanel>
-            <Arc Classes="spinner" Width="60" Height="60" StrokeThickness="5"/>
+            <l:Spinner Width="60" Height="60" StrokeThickness="5"/>
             <TextBlock x:Name="WaitingTitle" FontSize="21" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,26,0,0"/>
             <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"
                        Text="{l:T 'Open RiptOPL on the PS2 and choose Start NBD Server. The console has to be on the same network as this computer.'}"/>

@@ -328,7 +328,7 @@ partial class MainWindow
         ConnectButton.IsEnabled = OfflineButton.IsEnabled = mode == Mode.Idle;
 
         Ps2Dot.IsVisible = ps2 is not null;
-        Ps2Spinner.IsVisible = ps2 is null && engineReady;
+        Ps2Spinner.IsVisible = ps2 is null && engineReady && offline;
         Ps2Status.Text = ps2 is null ? T("Waiting for the PS2. Open RiptOPL and choose Start NBD Server.") : T("PS2 connected");
         Ps2Status.Foreground = ps2 is null ? Palette.Muted : Palette.Green;
         ToolTip.SetTip(Ps2Status, ps2);
